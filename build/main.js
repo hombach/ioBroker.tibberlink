@@ -67,6 +67,12 @@ class Tibberlink extends utils.Adapter {
     tibberDataAPI = new tibberDataAPI_js_1.TibberDataAPI(this);
     tibberLocal = new tibberLocal_js_1.TibberLocal(this);
     async onReady() {
+        try {
+            await (0, tibberLocal_js_1.migrateOfficialStateRoles)(this);
+        }
+        catch (error) {
+            this.log.warn(`Error while updating official state roles: ${error}`);
+        }
         if (!this.config.TibberAPIToken && !this.config.UseLocalPulseData) {
             this.log.error(`Missing API Token - please check configuration`);
             void this.setState(`info.connection`, false, true);

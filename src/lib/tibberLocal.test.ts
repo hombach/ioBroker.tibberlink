@@ -1,7 +1,16 @@
 import assert from "node:assert";
 import axios from "axios";
 import { createMockAdapter, drainMicrotasks } from "./testHelpers.test.ts";
-import { TibberLocal, bridgeEndpointPath, selectStalePulseInfoIds, selectEmptyFolderIds } from "./tibberLocal.ts";
+import {
+	TibberLocal,
+	bridgeEndpointPath,
+	selectStalePulseInfoIds,
+	selectEmptyFolderIds,
+	getObisStateRole,
+	getOfficialStateRole,
+	listObisCodeNames,
+	migrateOfficialStateRoles,
+} from "./tibberLocal.ts";
 
 // ── Meter telegrams ────────────────────────────────────────────────────────
 
@@ -484,5 +493,180 @@ describe("TibberLocal – extractAndParseSMLMessages (EMH eHZB-W24E8)", () => {
 		assert.strictEqual(store.states["LocalPulse.0.Import_total"], 0.002);
 		// OBIS 1-0:2.8.0 — int64 value=46 Wh → 0.046 kWh
 		assert.strictEqual(store.states["LocalPulse.0.Export_total"], 0.046);
+	});
+});
+
+
+describe("official state roles (#984)", () => {
+	it("maps every known OBIS name to an official role", () => {
+		const names = listObisCodeNames();
+		assert.ok(names.length > 0);
+		for (const name of names) {
+			assert.ok(getObisStateRole(name), `missing role mapping for OBIS name "${name}"`);
+		}
+		assert.strictEqual(getObisStateRole("Power"), "value.power");
+		assert.strictEqual(getObisStateRole("Power_L2"), "value.power");
+		assert.strictEqual(getObisStateRole("Import_total"), "value.energy.consumed");
+		assert.strictEqual(getObisStateRole("Import_total_tarif_1"), "value.energy.consumed");
+		assert.strictEqual(getObisStateRole("Import_total_(kWh)"), "value.energy.consumed");
+		assert.strictEqual(getObisStateRole("Export_total"), "value.energy.produced");
+		assert.strictEqual(getObisStateRole("Export_total_tarif_2"), "value.energy.produced");
+		assert.strictEqual(getObisStateRole("Current_L1"), "value.current");
+		assert.strictEqual(getObisStateRole("Voltage_L3"), "value.voltage");
+		assert.strictEqual(getObisStateRole("Net_frequency"), "value.frequency");
+		assert.strictEqual(getObisStateRole("Potential_Phase_deviation_L1/L2"), "value");
+		assert.strictEqual(getObisStateRole("Current/Potential_L1_Phase_deviation"), "value");
+		assert.strictEqual(getObisStateRole("SMLDataHEX"), undefined);
+	});
+
+	it("maps Pulse, lastUpdate and PulseInfo ids, and leaves GPS / formatted uptime / timestamp alone", () => {
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.Power"), "value.power");
+		assert.strictEqual(getOfficialStateRole("tibberlink.0.LocalPulse.1.Import_total", "number", "tibberlink.0"), "value.energy.consumed");
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.Export_total_tarif_1"), "value.energy.produced");
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.Current_L2"), "value.current");
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.Voltage_L1"), "value.voltage");
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.Net_frequency"), "value.frequency");
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.SMLDataHEX", "string"), undefined);
+
+		assert.strictEqual(getOfficialStateRole("Homes.abc.PricesToday.lastUpdate", "string"), "date");
+		assert.strictEqual(getOfficialStateRole("tibberlink.0.Homes.abc.PricesTomorrow.lastUpdate", "string", "tibberlink.0"), "date");
+		assert.strictEqual(getOfficialStateRole("Homes.abc.PricesHistory.lastUpdate", "string"), "date");
+		// Date.toString() stays the value format; official `date` accepts any string parsable by new Date()
+		assert.ok(!Number.isNaN(new Date(new Date().toString()).getTime()));
+
+		assert.strictEqual(getOfficialStateRole("Homes.abc.Address.Latitude", "string"), undefined);
+		assert.strictEqual(getOfficialStateRole("Homes.abc.Address.Longitude", "string"), undefined);
+
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.PulseInfo.node.node_uptime_ms", "number"), "value.interval");
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.PulseInfo.node_status.time_in_em0_ms", "number"), "value.interval");
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.PulseInfo.node_status.time_in_em2_ms", "number"), "value.interval");
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.PulseInfo.node.node_uptime", "string"), undefined);
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.PulseInfo.node.timestamp", "string"), undefined);
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.PulseInfo.node.node_temperature", "number"), "value.temperature");
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.PulseInfo.node.node_battery_voltage", "number"), "value.voltage");
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.PulseInfo.node_status.meter_mode", "number"), "value");
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.PulseInfo.node_status.node_avg_rssi", "number"), "value");
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.PulseInfo.node_status.product_id", "string"), undefined);
+		assert.strictEqual(getOfficialStateRole("LocalPulse.0.PulseInfo.node_status.usb_power", "boolean"), "indicator");
+	});
+
+	it("writes official roles when creating new Pulse measurement objects", async () => {
+		const store = parseSml(EFR_ISSUE_704_HEX);
+		await drainMicrotasks();
+		const role = (id: string): string | undefined => (store.objects[id] as ioBroker.StateObject | undefined)?.common?.role;
+		assert.strictEqual(role("LocalPulse.0.Power"), "value.power");
+		assert.strictEqual(role("LocalPulse.0.Import_total"), "value.energy.consumed");
+		assert.strictEqual(role("LocalPulse.0.Export_total"), "value.energy.produced");
+		assert.strictEqual(role("LocalPulse.0.Voltage_L1"), "value.voltage");
+		assert.strictEqual(role("LocalPulse.0.Current_L1"), "value.current");
+		assert.strictEqual(role("LocalPulse.0.Net_frequency"), "value.frequency");
+		assert.strictEqual(role("LocalPulse.0.Potential_Phase_deviation_L1/L2"), "value");
+	});
+
+	it("calls extendObject only when an existing role differs from the official one", async () => {
+		const calls: { id: string; obj: object }[] = [];
+		const logs: { level: string; msg: string }[] = [];
+		const objects: Record<string, object> = {
+			"tibberlink.0.LocalPulse.0.Power": {
+				type: "state",
+				common: { name: "Power", type: "number", role: "info.name", read: true, write: false },
+				native: { history: true },
+			},
+			"tibberlink.0.LocalPulse.0.Voltage_L1": {
+				type: "state",
+				common: { name: "Voltage_L1", type: "number", role: "value.voltage", read: true, write: false },
+				native: {},
+			},
+			"tibberlink.0.LocalPulse.0.SMLDataHEX": {
+				type: "state",
+				common: { name: "SMLDataHEX", type: "string", role: "text", read: true, write: false },
+				native: {},
+			},
+			"tibberlink.0.LocalPulse.0.PulseInfo.node.node_uptime_ms": {
+				type: "state",
+				common: { name: "node_uptime_ms", type: "number", role: "date", read: true, write: false, unit: "ms" },
+				native: {},
+			},
+			"tibberlink.0.LocalPulse.0.PulseInfo.node.node_uptime": {
+				type: "state",
+				common: { name: "node_uptime", type: "string", role: "text", read: true, write: false },
+				native: {},
+			},
+			"tibberlink.0.Homes.abc.PricesToday.lastUpdate": {
+				type: "state",
+				common: { name: "lastUpdate", type: "string", role: "text", read: true, write: false },
+				native: {},
+			},
+			"tibberlink.0.Homes.abc.Address.Latitude": {
+				type: "state",
+				common: { name: "Latitude", type: "string", role: "text", read: true, write: false },
+				native: {},
+			},
+			"tibberlink.0.LocalPulse.0": {
+				type: "device",
+				common: { name: "Pulse 0" },
+				native: {},
+			},
+		};
+		const adapter = {
+			namespace: "tibberlink.0",
+			log: {
+				debug: (msg: string) => logs.push({ level: "debug", msg }),
+				info: (msg: string) => logs.push({ level: "info", msg }),
+				warn: (_msg: string) => {},
+				error: (_msg: string) => {},
+			},
+			getAdapterObjectsAsync: async () => objects,
+			extendObject: async (id: string, obj: object) => {
+				calls.push({ id, obj });
+			},
+		};
+		const updated = await migrateOfficialStateRoles(adapter as unknown as import("@iobroker/adapter-core").AdapterInstance);
+		assert.strictEqual(updated, 3);
+		assert.deepStrictEqual(
+			calls.map(c => c.id).sort(),
+			["Homes.abc.PricesToday.lastUpdate", "LocalPulse.0.Power", "LocalPulse.0.PulseInfo.node.node_uptime_ms"],
+		);
+		assert.deepStrictEqual(
+			calls.find(c => c.id === "LocalPulse.0.Power")?.obj,
+			{ common: { role: "value.power" } },
+		);
+		assert.deepStrictEqual(
+			calls.find(c => c.id === "LocalPulse.0.PulseInfo.node.node_uptime_ms")?.obj,
+			{ common: { role: "value.interval" } },
+		);
+		assert.deepStrictEqual(
+			calls.find(c => c.id === "Homes.abc.PricesToday.lastUpdate")?.obj,
+			{ common: { role: "date" } },
+		);
+		assert.ok(logs.some(l => l.level === "info" && l.msg.includes("3 existing object")));
+	});
+
+	it("does not call extendObject when every mapped role already matches", async () => {
+		const calls: unknown[] = [];
+		const logs: { level: string; msg: string }[] = [];
+		const adapter = {
+			namespace: "tibberlink.0",
+			log: {
+				debug: (msg: string) => logs.push({ level: "debug", msg }),
+				info: (msg: string) => logs.push({ level: "info", msg }),
+				warn: (_msg: string) => {},
+				error: (_msg: string) => {},
+			},
+			getAdapterObjectsAsync: async () => ({
+				"tibberlink.0.LocalPulse.0.Power": {
+					type: "state",
+					common: { name: "Power", type: "number", role: "value.power", read: true, write: false },
+					native: {},
+				},
+			}),
+			extendObject: async (id: string, obj: object) => {
+				calls.push({ id, obj });
+			},
+		};
+		const updated = await migrateOfficialStateRoles(adapter as unknown as import("@iobroker/adapter-core").AdapterInstance);
+		assert.strictEqual(updated, 0);
+		assert.deepStrictEqual(calls, []);
+		assert.ok(logs.some(l => l.level === "debug" && l.msg.includes("no objects needed an update")));
 	});
 });
