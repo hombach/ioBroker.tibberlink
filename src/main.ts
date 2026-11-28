@@ -8,7 +8,7 @@ import { TibberAPICaller } from "./lib/tibberAPICaller.js";
 import { TibberCalculator } from "./lib/tibberCalculator.js";
 import { TibberCharts } from "./lib/tibberCharts.js";
 import { TibberDataAPI } from "./lib/tibberDataAPI.js";
-import { TibberLocal } from "./lib/tibberLocal.js";
+import { migrateOfficialStateRoles, TibberLocal } from "./lib/tibberLocal.js";
 import { TibberPulse } from "./lib/tibberPulse.js";
 
 class Tibberlink extends utils.Adapter {
@@ -45,6 +45,13 @@ class Tibberlink extends utils.Adapter {
 	 * Is called when databases are connected and adapter received configuration.
 	 */
 	private async onReady(): Promise<void> {
+		// Update official roles of existing states once on start (#984). Idempotent; skips matching roles.
+		try {
+			await migrateOfficialStateRoles(this);
+		} catch (error: unknown) {
+			this.log.warn(`Error while updating official state roles: ${error as Error}`);
+		}
+
 		// Reset the connection indicator during startup;
 		if (!this.config.TibberAPIToken && !this.config.UseLocalPulseData) {
 			// No Token defined in configuration
