@@ -101,9 +101,11 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
+
 ### **WORK IN PROGRESS**
 
 - (Schimi1983) fixed calculator channels not being calculated right after the adapter start
+- (HombachC) updated dependencies
 
 ### 7.4.2 (2026-11-27)
 
