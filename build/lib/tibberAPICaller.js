@@ -170,7 +170,7 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
             }
             else {
                 const now = new Date();
-                void this.checkAndSetValue(`Homes.${curHomeInfo.ID}.PricesToday.lastUpdate`, now.toString(), `last update of prices today`);
+                void this.checkAndSetValue(`Homes.${curHomeInfo.ID}.PricesToday.lastUpdate`, now.toString(), `last update of prices today`, `date`);
             }
         }
         return okprice;
@@ -235,7 +235,7 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
             }
             else {
                 const now = new Date();
-                void this.checkAndSetValue(`Homes.${curHomeInfo.ID}.PricesTomorrow.lastUpdate`, now.toString(), `last update of prices tomorrow`);
+                void this.checkAndSetValue(`Homes.${curHomeInfo.ID}.PricesTomorrow.lastUpdate`, now.toString(), `last update of prices tomorrow`, `date`);
             }
         }
         return okprice;
@@ -408,7 +408,7 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
             await this.checkAndSetValueNumber(`${basePath}.maximum.total`, round(maxEntry.total ?? 0), `Highest total price of the price history`);
             await this.checkAndSetValue(`${basePath}.maximum.startsAt`, maxEntry.startsAt ?? `---`, `Start time of the highest price of the price history`);
             await this.checkAndSetValueNumber(`${basePath}.days`, days, `Number of days covered by the price history`);
-            await this.checkAndSetValue(`${basePath}.lastUpdate`, new Date().toString(), `last update of price history`);
+            await this.checkAndSetValue(`${basePath}.lastUpdate`, new Date().toString(), `last update of price history`, `date`);
             return true;
         }
         catch (error) {

@@ -18,7 +18,7 @@ import { TibberAPICaller } from "./lib/tibberAPICaller.js";
 import { TibberCalculator } from "./lib/tibberCalculator.js";
 import { TibberCharts } from "./lib/tibberCharts.js";
 import { TibberDataAPI } from "./lib/tibberDataAPI.js";
-import { TibberLocal } from "./lib/tibberLocal.js";
+import { migrateOfficialStateRoles, TibberLocal } from "./lib/tibberLocal.js";
 import { TibberPulse } from "./lib/tibberPulse.js";
 
 class Tibberlink extends utils.Adapter {
@@ -56,6 +56,13 @@ class Tibberlink extends utils.Adapter {
 	 * Is called when databases are connected and adapter received configuration.
 	 */
 	private async onReady(): Promise<void> {
+		// Update official roles of existing states once on start (#984). Idempotent; skips matching roles.
+		try {
+			await migrateOfficialStateRoles(this);
+		} catch (error: unknown) {
+			this.log.warn(`Error while updating official state roles: ${error as Error}`);
+		}
+
 		// Reset the connection indicator during startup;
 		if (!this.config.TibberAPIToken && !this.config.UseLocalPulseData) {
 			// No Token defined in configuration
@@ -207,9 +214,11 @@ class Tibberlink extends utils.Adapter {
 					try {
 						this.log.info(`Setting up calculator states for ${this.config.CalculatorList.length} channels`);
 
-						this.config.CalculatorList.forEach(async (channel, index) => {
+						// @KI_HINWEIS: sequential and awaited - the first calculator run below needs all channel states,
+						// and forEach(async) would neither wait nor let the surrounding try/catch see errors
+						for (const [index, channel] of this.config.CalculatorList.entries()) {
 							await tibberCalculator.setupCalculatorStates(channel.chHomeID, index);
-						});
+						}
 					} catch (error: unknown) {
 						this.log.warn(tibberAPICaller.generateErrorMessage(error, `setup of calculator states`));
 					}
