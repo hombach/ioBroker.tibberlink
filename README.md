@@ -104,6 +104,7 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 
 ### **WORK IN PROGRESS**
 
+- (HombachC) updated @iobroker/testing to 6.3.4
 - (Schimi1983) fixed calculator channels not being calculated right after the adapter start
 - (HombachC) local Pulse states now use the official ioBroker roles (e.g. value.power, value.energy.consumed); existing objects are updated once on start
 - (HombachC) updated dependencies
