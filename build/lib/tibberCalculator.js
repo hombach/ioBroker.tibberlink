@@ -112,32 +112,26 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.AmountHours`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.EfficiencyLoss`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.AverageTotalCost`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStartTime`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStopTime`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStart`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStop`);
+                    await this.deleteBlockOutputs(homeId, channel);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.Percentage`);
                     await this.setup_chTriggerPrice(homeId, channel);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.Output2`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.OutputJSON2`);
                     await this.setup_chOutput(homeId, channel);
-                    this.setup_chOutputJSON(homeId, channel);
+                    await this.setup_chOutputJSON(homeId, channel);
                     break;
                 case projectUtils_js_1.enCalcType.BestSingleHours:
                     await this.deleteLTFInputs(homeId, channel);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.TriggerPrice`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.EfficiencyLoss`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.AverageTotalCost`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStartTime`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStopTime`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStart`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStop`);
+                    await this.deleteBlockOutputs(homeId, channel);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.Percentage`);
                     await this.setup_chAmountHours(homeId, channel);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.Output2`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.OutputJSON2`);
                     await this.setup_chOutput(homeId, channel);
-                    this.setup_chOutputJSON(homeId, channel);
+                    await this.setup_chOutputJSON(homeId, channel);
                     break;
                 case projectUtils_js_1.enCalcType.BestHoursBlock:
                     await this.deleteLTFInputs(homeId, channel);
@@ -145,43 +139,41 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.EfficiencyLoss`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.Percentage`);
                     await this.setup_chAmountHours(homeId, channel);
-                    this.setup_chAverageTotalCost(homeId, channel);
-                    this.setup_chBlockStartFullHour(homeId, channel);
-                    this.setup_chBlockEndFullHour(homeId, channel);
-                    this.setup_chBlockStart(homeId, channel);
-                    this.setup_chBlockEnd(homeId, channel);
+                    await this.setup_chAverageTotalCost(homeId, channel);
+                    await this.setup_chBlockStartFullHour(homeId, channel);
+                    await this.setup_chBlockEndFullHour(homeId, channel);
+                    await this.setup_chBlockStart(homeId, channel);
+                    await this.setup_chBlockEnd(homeId, channel);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.Output2`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.OutputJSON2`);
                     await this.setup_chOutput(homeId, channel);
-                    this.setup_chOutputJSON(homeId, channel);
+                    await this.setup_chOutputJSON(homeId, channel);
                     break;
                 case projectUtils_js_1.enCalcType.BestCostLTF:
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.AmountHours`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.EfficiencyLoss`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.AverageTotalCost`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStartTime`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStopTime`);
+                    await this.deleteBlockOutputs(homeId, channel);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.Percentage`);
                     await this.setupLTFInputs(homeId, channel);
                     await this.setup_chTriggerPrice(homeId, channel);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.Output2`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.OutputJSON2`);
                     await this.setup_chOutput(homeId, channel);
-                    this.setup_chOutputJSON(homeId, channel);
+                    await this.setup_chOutputJSON(homeId, channel);
                     break;
                 case projectUtils_js_1.enCalcType.BestSingleHoursLTF:
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.TriggerPrice`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.EfficiencyLoss`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.AverageTotalCost`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStartTime`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStopTime`);
+                    await this.deleteBlockOutputs(homeId, channel);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.Percentage`);
                     await this.setupLTFInputs(homeId, channel);
                     await this.setup_chAmountHours(homeId, channel);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.Output2`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.OutputJSON2`);
                     await this.setup_chOutput(homeId, channel);
-                    this.setup_chOutputJSON(homeId, channel);
+                    await this.setup_chOutputJSON(homeId, channel);
                     break;
                 case projectUtils_js_1.enCalcType.BestHoursBlockLTF:
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.TriggerPrice`);
@@ -189,31 +181,28 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.Percentage`);
                     await this.setupLTFInputs(homeId, channel);
                     await this.setup_chAmountHours(homeId, channel);
-                    this.setup_chAverageTotalCost(homeId, channel);
-                    this.setup_chBlockStartFullHour(homeId, channel);
-                    this.setup_chBlockEndFullHour(homeId, channel);
-                    this.setup_chBlockStart(homeId, channel);
-                    this.setup_chBlockEnd(homeId, channel);
+                    await this.setup_chAverageTotalCost(homeId, channel);
+                    await this.setup_chBlockStartFullHour(homeId, channel);
+                    await this.setup_chBlockEndFullHour(homeId, channel);
+                    await this.setup_chBlockStart(homeId, channel);
+                    await this.setup_chBlockEnd(homeId, channel);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.Output2`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.OutputJSON2`);
                     await this.setup_chOutput(homeId, channel);
-                    this.setup_chOutputJSON(homeId, channel);
+                    await this.setup_chOutputJSON(homeId, channel);
                     break;
                 case projectUtils_js_1.enCalcType.SmartBatteryBuffer:
                     await this.deleteLTFInputs(homeId, channel);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.TriggerPrice`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.AverageTotalCost`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStartTime`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStopTime`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStart`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStop`);
+                    await this.deleteBlockOutputs(homeId, channel);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.Percentage`);
                     await this.setup_chAmountHours(homeId, channel);
                     await this.setup_chEfficiencyLoss(homeId, channel);
                     await this.setup_chOutput(homeId, channel);
                     await this.setup_chOutput2(homeId, channel);
-                    this.setup_chOutputJSON(homeId, channel);
-                    this.setup_chOutputJSON2(homeId, channel);
+                    await this.setup_chOutputJSON(homeId, channel);
+                    await this.setup_chOutputJSON2(homeId, channel);
                     break;
                 case projectUtils_js_1.enCalcType.BestPercentage:
                     await this.deleteLTFInputs(homeId, channel);
@@ -221,45 +210,38 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.TriggerPrice`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.EfficiencyLoss`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.AverageTotalCost`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStartTime`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStopTime`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStart`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStop`);
+                    await this.deleteBlockOutputs(homeId, channel);
                     await this.setup_chPercentage(homeId, channel);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.Output2`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.OutputJSON2`);
                     await this.setup_chOutput(homeId, channel);
-                    this.setup_chOutputJSON(homeId, channel);
+                    await this.setup_chOutputJSON(homeId, channel);
                     break;
                 case projectUtils_js_1.enCalcType.BestPercentageLTF:
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.AmountHours`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.TriggerPrice`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.EfficiencyLoss`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.AverageTotalCost`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStartTime`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStopTime`);
+                    await this.deleteBlockOutputs(homeId, channel);
                     await this.setupLTFInputs(homeId, channel);
                     await this.setup_chPercentage(homeId, channel);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.Output2`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.OutputJSON2`);
                     await this.setup_chOutput(homeId, channel);
-                    this.setup_chOutputJSON(homeId, channel);
+                    await this.setup_chOutputJSON(homeId, channel);
                     break;
                 case projectUtils_js_1.enCalcType.SmartBatteryBufferLTF:
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.TriggerPrice`);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.AverageTotalCost`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStartTime`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStopTime`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStart`);
-                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.BlockStop`);
+                    await this.deleteBlockOutputs(homeId, channel);
                     await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.Percentage`);
                     await this.setupLTFInputs(homeId, channel);
                     await this.setup_chAmountHours(homeId, channel);
                     await this.setup_chEfficiencyLoss(homeId, channel);
                     await this.setup_chOutput(homeId, channel);
                     await this.setup_chOutput2(homeId, channel);
-                    this.setup_chOutputJSON(homeId, channel);
-                    this.setup_chOutputJSON2(homeId, channel);
+                    await this.setup_chOutputJSON(homeId, channel);
+                    await this.setup_chOutputJSON2(homeId, channel);
                     break;
                 default:
                     this.adapter.log.error(`Calculator Type for channel ${channel} not set, please do!`);
@@ -340,6 +322,11 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
         await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.StopTime`);
         await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.RepeatDays`);
     }
+    async deleteBlockOutputs(homeId, channel) {
+        for (const state of ["BlockStartFullHour", "BlockEndFullHour", "BlockStart", "BlockEnd", "BlockStartTime", "BlockStopTime", "BlockStop"]) {
+            await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.${state}`);
+        }
+    }
     async setup_chOutput(homeId, channel) {
         const channelConfig = this.adapter.config.CalculatorList[channel];
         if (channelConfig?.chTargetState?.length > 10 && !channelConfig.chTargetState.startsWith("choose your state to drive")) {
@@ -368,10 +355,10 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
             }
         }
     }
-    setup_chOutputJSON(homeId, channel, delMode = false) {
+    async setup_chOutputJSON(homeId, channel, delMode = false) {
         try {
             const channelConfig = this.adapter.config.CalculatorList[channel];
-            void this.checkAndSetValue(`Homes.${homeId}.Calculations.${channel}.OutputJSON`, `[]`, `JSON output to see the schedule the channel will follow`, `json`, false, true);
+            await this.checkAndSetValue(`Homes.${homeId}.Calculations.${channel}.OutputJSON`, `[]`, `JSON output to see the schedule the channel will follow`, `json`, false, true);
             if (!delMode) {
                 this.adapter.log.debug(`[tibberCalculator]: setup output state OutputJSON in home: ${homeId} - channel: ${channel}-${channelConfig.chName}`);
             }
@@ -380,10 +367,10 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
             this.adapter.log.warn(this.generateErrorMessage(error, `[tibberCalculator]: write  state OutputJSON for calculator in Home ${homeId}, Channel ${channel}`));
         }
     }
-    setup_chOutputJSON2(homeId, channel, delMode = false) {
+    async setup_chOutputJSON2(homeId, channel, delMode = false) {
         try {
             const channelConfig = this.adapter.config.CalculatorList[channel];
-            void this.checkAndSetValue(`Homes.${homeId}.Calculations.${channel}.OutputJSON2`, `[]`, `JSON output 2 to see the schedule the channel will follow`, `json`, false, true);
+            await this.checkAndSetValue(`Homes.${homeId}.Calculations.${channel}.OutputJSON2`, `[]`, `JSON output 2 to see the schedule the channel will follow`, `json`, false, true);
             if (!delMode) {
                 this.adapter.log.debug(`[tibberCalculator]: setup output state OutputJSON2 in home: ${homeId} - channel: ${channel}-${channelConfig.chName}`);
             }
@@ -485,20 +472,20 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
         }
         return raw;
     }
-    setup_chAverageTotalCost(homeId, channel) {
+    async setup_chAverageTotalCost(homeId, channel) {
         try {
             const channelConfig = this.adapter.config.CalculatorList[channel];
-            void this.checkAndSetValueNumber(`Homes.${homeId}.Calculations.${channel}.AverageTotalCost`, 0, `average total cost in determined block`, undefined, `value`, false, false);
+            await this.checkAndSetValueNumber(`Homes.${homeId}.Calculations.${channel}.AverageTotalCost`, 0, `average total cost in determined block`, undefined, `value`, false, false);
             this.adapter.log.debug(`[tibberCalculator]: setup output state AverageTotalCost in home: ${homeId} - channel: ${channel}-${channelConfig.chName}`);
         }
         catch (error) {
             this.adapter.log.warn(this.generateErrorMessage(error, `[tibberCalculator]: setup of state AverageTotalCost for calculator`));
         }
     }
-    setup_chBlockStartFullHour(homeId, channel, delMode = false) {
+    async setup_chBlockStartFullHour(homeId, channel, delMode = false) {
         try {
             const channelConfig = this.adapter.config.CalculatorList[channel];
-            void this.checkAndSetValue(`Homes.${homeId}.Calculations.${channel}.BlockStartFullHour`, `-`, `first quarter hour of determined block`, `value`, false, false);
+            await this.checkAndSetValue(`Homes.${homeId}.Calculations.${channel}.BlockStartFullHour`, `-`, `first quarter hour of determined block`, `value`, false, false);
             if (!delMode) {
                 this.adapter.log.debug(`[tibberCalculator]: setup output state BlockStartFullHour in home: ${homeId} - channel: ${channel}-${channelConfig.chName}`);
             }
@@ -507,10 +494,10 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
             this.adapter.log.warn(this.generateErrorMessage(error, `[tibberCalculator]: write state BlockStartFullHour for calculator in Home ${homeId}, Channel ${channel}`));
         }
     }
-    setup_chBlockEndFullHour(homeId, channel, delMode = false) {
+    async setup_chBlockEndFullHour(homeId, channel, delMode = false) {
         try {
             const channelConfig = this.adapter.config.CalculatorList[channel];
-            void this.checkAndSetValue(`Homes.${homeId}.Calculations.${channel}.BlockEndFullHour`, `-`, `end full hour of determined block`, `value`, false, false);
+            await this.checkAndSetValue(`Homes.${homeId}.Calculations.${channel}.BlockEndFullHour`, `-`, `end full hour of determined block`, `value`, false, false);
             if (!delMode) {
                 this.adapter.log.debug(`[tibberCalculator]: setup output state BlockEndFullHour in home: ${homeId} - channel: ${channel}-${channelConfig.chName}`);
             }
@@ -519,10 +506,10 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
             this.adapter.log.warn(this.generateErrorMessage(error, `[tibberCalculator]: write state BlockEndFullHour for calculator`));
         }
     }
-    setup_chBlockStart(homeId, channel, delMode = false) {
+    async setup_chBlockStart(homeId, channel, delMode = false) {
         try {
             const channelConfig = this.adapter.config.CalculatorList[channel];
-            void this.checkAndSetValue(`Homes.${homeId}.Calculations.${channel}.BlockStart`, `-`, `start date string of determined block`, `date`, false, false);
+            await this.checkAndSetValue(`Homes.${homeId}.Calculations.${channel}.BlockStart`, `-`, `start date string of determined block`, `date`, false, false);
             if (!delMode) {
                 this.adapter.log.debug(`[tibberCalculator]: setup output state BlockStart in home: ${homeId} - channel: ${channel}-${channelConfig.chName}`);
             }
@@ -531,10 +518,10 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
             this.adapter.log.warn(this.generateErrorMessage(error, `[tibberCalculator]: write state BlockStart for calculator`));
         }
     }
-    setup_chBlockEnd(homeId, channel, delMode = false) {
+    async setup_chBlockEnd(homeId, channel, delMode = false) {
         try {
             const channelConfig = this.adapter.config.CalculatorList[channel];
-            void this.checkAndSetValue(`Homes.${homeId}.Calculations.${channel}.BlockEnd`, `-`, `stop date string of determined block`, `date`, false, false);
+            await this.checkAndSetValue(`Homes.${homeId}.Calculations.${channel}.BlockEnd`, `-`, `stop date string of determined block`, `date`, false, false);
             if (!delMode) {
                 this.adapter.log.debug(`[tibberCalculator]: setup output state BlockEnd in home: ${homeId} - channel: ${channel}-${channelConfig.chName}`);
             }
@@ -791,16 +778,16 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
         try {
             if (!channelConfig.chActive) {
                 void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.OutputJSON`, `[]`, true);
-                this.setup_chBlockStartFullHour(channelConfig.chHomeID, channel, true);
-                this.setup_chBlockEndFullHour(channelConfig.chHomeID, channel, true);
-                this.setup_chBlockStart(channelConfig.chHomeID, channel, true);
-                this.setup_chBlockEnd(channelConfig.chHomeID, channel, true);
+                await this.setup_chBlockStartFullHour(channelConfig.chHomeID, channel, true);
+                await this.setup_chBlockEndFullHour(channelConfig.chHomeID, channel, true);
+                await this.setup_chBlockStart(channelConfig.chHomeID, channel, true);
+                await this.setup_chBlockEnd(channelConfig.chHomeID, channel, true);
             }
             else if (modeLTF && now < channelConfig.chStartTime) {
-                this.setup_chBlockStartFullHour(channelConfig.chHomeID, channel, true);
-                this.setup_chBlockEndFullHour(channelConfig.chHomeID, channel, true);
-                this.setup_chBlockStart(channelConfig.chHomeID, channel, true);
-                this.setup_chBlockEnd(channelConfig.chHomeID, channel, true);
+                await this.setup_chBlockStartFullHour(channelConfig.chHomeID, channel, true);
+                await this.setup_chBlockEndFullHour(channelConfig.chHomeID, channel, true);
+                await this.setup_chBlockStart(channelConfig.chHomeID, channel, true);
+                await this.setup_chBlockEnd(channelConfig.chHomeID, channel, true);
                 const filteredPrices = await this.getPricesLTF(channel, modeLTF);
                 let minSum = Number.MAX_VALUE;
                 let startIndex = 0;
@@ -828,10 +815,10 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
             }
             else if (modeLTF && now > channelConfig.chStopTime) {
                 void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.OutputJSON`, `[]`, true);
-                this.setup_chBlockStartFullHour(channelConfig.chHomeID, channel, true);
-                this.setup_chBlockEndFullHour(channelConfig.chHomeID, channel, true);
-                this.setup_chBlockStart(channelConfig.chHomeID, channel, true);
-                this.setup_chBlockEnd(channelConfig.chHomeID, channel, true);
+                await this.setup_chBlockStartFullHour(channelConfig.chHomeID, channel, true);
+                await this.setup_chBlockEndFullHour(channelConfig.chHomeID, channel, true);
+                await this.setup_chBlockStart(channelConfig.chHomeID, channel, true);
+                await this.setup_chBlockEnd(channelConfig.chHomeID, channel, true);
                 this.shiftLTF(channel);
             }
             else {
