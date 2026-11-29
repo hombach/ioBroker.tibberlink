@@ -61,6 +61,152 @@ export function selectEmptyFolderIds(remainingStateIds: string[], folderIds: str
 }
 
 /**
+ * Official ioBroker roles for local Pulse OBIS measurements (#984).
+ * Keys must match the `name` field of `obisCodesWithNames`.
+ */
+export const OBIS_STATE_ROLES: Readonly<Record<string, string>> = {
+	Power: "value.power",
+	Power_L1: "value.power",
+	Power_L2: "value.power",
+	Power_L3: "value.power",
+	Import_total: "value.energy.consumed",
+	Import_total_tarif_1: "value.energy.consumed",
+	Import_total_tarif_2: "value.energy.consumed",
+	"Import_total_(kWh)": "value.energy.consumed",
+	Export_total: "value.energy.produced",
+	Export_total_tarif_1: "value.energy.produced",
+	Export_total_tarif_2: "value.energy.produced",
+	"Export_total_(kWh)": "value.energy.produced",
+	Current_L1: "value.current",
+	Current_L2: "value.current",
+	Current_L3: "value.current",
+	Voltage_L1: "value.voltage",
+	Voltage_L2: "value.voltage",
+	Voltage_L3: "value.voltage",
+	Net_frequency: "value.frequency",
+	"Potential_Phase_deviation_L1/L2": "value",
+	"Potential_Phase_deviation_L1/L3": "value",
+	"Current/Potential_L1_Phase_deviation": "value",
+	"Current/Potential_L2_Phase_deviation": "value",
+	"Current/Potential_L3_Phase_deviation": "value",
+};
+
+/**
+ * Returns the official ioBroker role for a known OBIS measurement name, or undefined if the name is unknown.
+ *
+ * @param name - The short OBIS state name, e.g. `Power` or `Import_total`.
+ */
+export function getObisStateRole(name: string): string | undefined {
+	return OBIS_STATE_ROLES[name];
+}
+
+/**
+ * Returns the official ioBroker role for a PulseInfo leaf key, or undefined if the current role should be kept.
+ *
+ * Durations in milliseconds use `value.interval` (the official unit list includes `ms`).
+ * `timestamp` stays unchanged: its value is a German locale string, not a millisecond number (`value.time`).
+ * The formatted `node_uptime` string stays `text`. Generic PulseInfo numbers use `value`.
+ *
+ * @param key - The last path segment of the PulseInfo state id.
+ * @param commonType - Optional `common.type` of the existing object (used during migration).
+ */
+export function getPulseInfoStateRole(key: string, commonType?: string): string | undefined {
+	if (key === "node_uptime_ms" || /^time_in_em\d+_ms$/.test(key)) {
+		return "value.interval";
+	}
+	if (key === "node_uptime" || key === "timestamp") {
+		return undefined;
+	}
+	if (key === "temperature" || key === "node_temperature") {
+		return "value.temperature";
+	}
+	if (key === "battery_voltage" || key === "node_battery_voltage") {
+		return "value.voltage";
+	}
+	if (key === "meter_mode") {
+		return "value";
+	}
+	if (commonType === "number") {
+		return "value";
+	}
+	if (commonType === "boolean") {
+		return "indicator";
+	}
+	return undefined;
+}
+
+/**
+ * Strips a possible adapter namespace so role mapping can use relative ids.
+ *
+ * @param stateId - Absolute (`tibberlink.0.…`) or relative state id.
+ * @param namespace - Optional adapter namespace to strip.
+ */
+export function toRelativeStateId(stateId: string, namespace?: string): string {
+	if (namespace && (stateId === namespace || stateId.startsWith(`${namespace}.`))) {
+		return stateId.slice(namespace.length).replace(/^\./, "");
+	}
+	const match = stateId.match(/(?:^|\.)(LocalPulse\.\d+\..+|Homes\..+)$/);
+	return match ? match[1] : stateId;
+}
+
+/**
+ * Returns the official ioBroker role that this adapter should use for a state, or undefined
+ * if the state's role is outside this change (e.g. Latitude/Longitude stay `text`).
+ *
+ * @param stateId - Absolute or relative object id.
+ * @param commonType - Optional `common.type` of the object (needed for generic PulseInfo numbers).
+ * @param namespace - Optional adapter namespace used to strip a prefix from `stateId`.
+ */
+export function getOfficialStateRole(stateId: string, commonType?: string, namespace?: string): string | undefined {
+	const id = toRelativeStateId(stateId, namespace);
+	if (/^Homes\.[^.]+\.Prices(Today|Tomorrow|History)\.lastUpdate$/.test(id)) {
+		return "date";
+	}
+	const pulseMeasure = id.match(/^LocalPulse\.\d+\.([^.]+)$/);
+	if (pulseMeasure) {
+		return getObisStateRole(pulseMeasure[1]);
+	}
+	const pulseInfo = id.match(/^LocalPulse\.\d+\.PulseInfo\.(.+)$/);
+	if (pulseInfo) {
+		const key = pulseInfo[1].split(".").pop() ?? pulseInfo[1];
+		return getPulseInfoStateRole(key, commonType);
+	}
+	return undefined;
+}
+
+/**
+ * Updates `common.role` of existing objects once on adapter start when it differs from the official role.
+ * Idempotent: objects that already have the target role (or no mapping) are left untouched.
+ * Uses `extendObject` so history/custom settings are preserved. No version flag, and not `forceMode` on writes.
+ *
+ * @param adapter - The running adapter instance.
+ * @returns The number of objects whose role was updated.
+ */
+export async function migrateOfficialStateRoles(adapter: utils.AdapterInstance): Promise<number> {
+	const objects = await adapter.getAdapterObjectsAsync();
+	let updated = 0;
+	for (const [fullId, obj] of Object.entries(objects)) {
+		if (!obj || obj.type !== "state") {
+			continue;
+		}
+		const common = obj.common;
+		const target = getOfficialStateRole(fullId, common?.type, adapter.namespace);
+		if (!target || common?.role === target) {
+			continue;
+		}
+		const relativeId = toRelativeStateId(fullId, adapter.namespace);
+		await adapter.extendObject(relativeId, { common: { role: target } });
+		updated++;
+	}
+	if (updated > 0) {
+		adapter.log.info(`[tibberLocal]: updated official state roles on ${updated} existing object(s)`);
+	} else {
+		adapter.log.debug(`[tibberLocal]: official state roles migration: no objects needed an update`);
+	}
+	return updated;
+}
+
+/**
  * TibberLocal
  */
 export class TibberLocal extends ProjectUtils {
@@ -419,7 +565,7 @@ export class TibberLocal extends ProjectUtils {
 								obj[key],
 								`Uptime of your Tibber Pulse in ms`,
 								"ms",
-								`date`,
+								`value.interval`,
 								false,
 								false,
 								firstTime,
@@ -451,7 +597,7 @@ export class TibberLocal extends ProjectUtils {
 								obj[key],
 								this.adapter.config.PulseList[pulse].puName,
 								"ms",
-								`date`,
+								`value.interval`,
 								false,
 								false,
 								firstTime,
@@ -465,7 +611,7 @@ export class TibberLocal extends ProjectUtils {
 								obj[key],
 								this.adapter.config.PulseList[pulse].puName,
 								"ms",
-								`date`,
+								`value.interval`,
 								false,
 								false,
 								firstTime,
@@ -479,7 +625,7 @@ export class TibberLocal extends ProjectUtils {
 								obj[key],
 								this.adapter.config.PulseList[pulse].puName,
 								"ms",
-								`date`,
+								`value.interval`,
 								false,
 								false,
 								firstTime,
@@ -513,7 +659,7 @@ export class TibberLocal extends ProjectUtils {
 								obj[key],
 								this.adapter.config.PulseList[pulse].puName,
 								"",
-								`info.name`,
+								`value`,
 								false,
 								false,
 								firstTime,
@@ -714,7 +860,7 @@ export class TibberLocal extends ProjectUtils {
 				result.value,
 				this.adapter.config.PulseList[pulse].puName,
 				result.unit,
-				`info.name`,
+				getObisStateRole(result.name) ?? `value`,
 				false,
 				false,
 				forceMode,
@@ -799,7 +945,7 @@ export class TibberLocal extends ProjectUtils {
 						value,
 						this.adapter.config.PulseList[pulse].puName,
 						unit,
-						`info.name`,
+						getObisStateRole(name) ?? `value`,
 						false,
 						false,
 						forceMode,
@@ -966,6 +1112,67 @@ function findDlmsUnitByCode(decimalCode: number): string {
 }
 
 /**
+ * Known Pulse OBIS codes and their ioBroker state names.
+ * https://github.com/Apollon77/smartmeter-obis/blob/master/lib/ObisNames.js
+ */
+const obisCodesWithNames: { code: string; name: string; checkSign?: boolean }[] = [
+	{ code: "0100100700ff", name: "Power" },
+	{ code: "16.7.0", name: "Power" },
+	{ code: "01000f0700ff", name: "Power", checkSign: true },
+	{ code: "0100010800ff", name: "Import_total" },
+	{ code: "1.8.0", name: "Import_total" },
+	{ code: "0100010801ff", name: "Import_total_tarif_1" },
+	{ code: "1.8.1", name: "Import_total_tarif_1" },
+	{ code: "0100010802ff", name: "Import_total_tarif_2" },
+	{ code: "1.8.2", name: "Import_total_tarif_2" },
+	{ code: "0100020800ff", name: "Export_total" },
+	{ code: "2.8.0", name: "Export_total" },
+	{ code: "0100020801ff", name: "Export_total_tarif_1" },
+	{ code: "2.8.1", name: "Export_total_tarif_1" },
+	{ code: "0100020802ff", name: "Export_total_tarif_2" },
+	{ code: "2.8.2", name: "Export_total_tarif_2" },
+	{ code: "0100010800ff_in_k", name: "Import_total_(kWh)" },
+	{ code: "0100020800ff_in_k", name: "Export_total_(kWh)" },
+	{ code: "0100240700ff", name: "Power_L1" },
+	{ code: "36.7.0", name: "Power_L1" },
+	{ code: "0100380700ff", name: "Power_L2" },
+	{ code: "56.7.0", name: "Power_L2" },
+	{ code: "01004c0700ff", name: "Power_L3" },
+	{ code: "76.7.0", name: "Power_L3" },
+	{ code: "0100200700ff", name: "Voltage_L1" },
+	{ code: "32.7.0", name: "Voltage_L1" },
+	{ code: "0100340700ff", name: "Voltage_L2" },
+	{ code: "52.7.0", name: "Voltage_L2" },
+	{ code: "0100480700ff", name: "Voltage_L3" },
+	{ code: "72.7.0", name: "Voltage_L3" },
+	{ code: "01001f0700ff", name: "Current_L1" },
+	{ code: "31.7.0", name: "Current_L1" },
+	{ code: "0100330700ff", name: "Current_L2" },
+	{ code: "51.7.0", name: "Current_L2" },
+	{ code: "0100470700ff", name: "Current_L3" },
+	{ code: "71.7.0", name: "Current_L3" },
+	{ code: "01000e0700ff", name: "Net_frequency" },
+	{ code: "14.7.0", name: "Net_frequency" },
+	{ code: "0100510701ff", name: "Potential_Phase_deviation_L1/L2" },
+	{ code: "81.7.1", name: "Potential_Phase_deviation_L1/L2" },
+	{ code: "0100510702ff", name: "Potential_Phase_deviation_L1/L3" },
+	{ code: "81.7.2", name: "Potential_Phase_deviation_L1/L3" },
+	{ code: "0100510704ff", name: "Current/Potential_L1_Phase_deviation" },
+	{ code: "81.7.4", name: "Current/Potential_L1_Phase_deviation" },
+	{ code: "010051070fff", name: "Current/Potential_L2_Phase_deviation" },
+	{ code: "81.7.15", name: "Current/Potential_L2_Phase_deviation" },
+	{ code: "010051071aff", name: "Current/Potential_L3_Phase_deviation" },
+	{ code: "81.7.26", name: "Current/Potential_L3_Phase_deviation" },
+];
+
+/**
+ * Returns the unique OBIS state names known to the local Pulse parser.
+ */
+export function listObisCodeNames(): string[] {
+	return [...new Set(obisCodesWithNames.map(item => item.name))];
+}
+
+/**
  * Finds the name corresponding to a given OBIS code.
  *
  * @param code - A string representing the OBIS code to look up.
@@ -976,57 +1183,7 @@ function findObisCodeName(code: string): string {
 	if (!isValidObisCode(code)) {
 		return `Found invalid OBIS-Code: ${code}`;
 	}
-	// https://github.com/Apollon77/smartmeter-obis/blob/master/lib/ObisNames.js
-	const obisCodesWithNames = [
-		{ code: "0100100700ff", name: "Power" },
-		{ code: "16.7.0", name: "Power" },
-		{ code: "01000f0700ff", name: "Power", checkSign: true },
-		{ code: "0100010800ff", name: "Import_total" },
-		{ code: "1.8.0", name: "Import_total" },
-		{ code: "0100010801ff", name: "Import_total_tarif_1" },
-		{ code: "1.8.1", name: "Import_total_tarif_1" },
-		{ code: "0100010802ff", name: "Import_total_tarif_2" },
-		{ code: "1.8.2", name: "Import_total_tarif_2" },
-		{ code: "0100020800ff", name: "Export_total" },
-		{ code: "2.8.0", name: "Export_total" },
-		{ code: "0100020801ff", name: "Export_total_tarif_1" },
-		{ code: "2.8.1", name: "Export_total_tarif_1" },
-		{ code: "0100020802ff", name: "Export_total_tarif_2" },
-		{ code: "2.8.2", name: "Export_total_tarif_2" },
-		{ code: "0100010800ff_in_k", name: "Import_total_(kWh)" },
-		{ code: "0100020800ff_in_k", name: "Export_total_(kWh)" },
-		{ code: "0100240700ff", name: "Power_L1" },
-		{ code: "36.7.0", name: "Power_L1" },
-		{ code: "0100380700ff", name: "Power_L2" },
-		{ code: "56.7.0", name: "Power_L2" },
-		{ code: "01004c0700ff", name: "Power_L3" },
-		{ code: "76.7.0", name: "Power_L3" },
-		{ code: "0100200700ff", name: "Voltage_L1" },
-		{ code: "32.7.0", name: "Voltage_L1" },
-		{ code: "0100340700ff", name: "Voltage_L2" },
-		{ code: "52.7.0", name: "Voltage_L2" },
-		{ code: "0100480700ff", name: "Voltage_L3" },
-		{ code: "72.7.0", name: "Voltage_L3" },
-		{ code: "01001f0700ff", name: "Current_L1" },
-		{ code: "31.7.0", name: "Current_L1" },
-		{ code: "0100330700ff", name: "Current_L2" },
-		{ code: "51.7.0", name: "Current_L2" },
-		{ code: "0100470700ff", name: "Current_L3" },
-		{ code: "71.7.0", name: "Current_L3" },
-		{ code: "01000e0700ff", name: "Net_frequency" },
-		{ code: "14.7.0", name: "Net_frequency" },
-		{ code: "0100510701ff", name: "Potential_Phase_deviation_L1/L2" },
-		{ code: "81.7.1", name: "Potential_Phase_deviation_L1/L2" },
-		{ code: "0100510702ff", name: "Potential_Phase_deviation_L1/L3" },
-		{ code: "81.7.2", name: "Potential_Phase_deviation_L1/L3" },
-		{ code: "0100510704ff", name: "Current/Potential_L1_Phase_deviation" },
-		{ code: "81.7.4", name: "Current/Potential_L1_Phase_deviation" },
-		{ code: "010051070fff", name: "Current/Potential_L2_Phase_deviation" },
-		{ code: "81.7.15", name: "Current/Potential_L2_Phase_deviation" },
-		{ code: "010051071aff", name: "Current/Potential_L3_Phase_deviation" },
-		{ code: "81.7.26", name: "Current/Potential_L3_Phase_deviation" },
-	];
-	const found = obisCodesWithNames.find((item: any) => item.code === code);
+	const found = obisCodesWithNames.find(item => item.code === code);
 	return found ? found.name : `Found unknown OBIS-Code: ${code}`;
 }
 

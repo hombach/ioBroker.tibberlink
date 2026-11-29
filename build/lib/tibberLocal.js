@@ -3,10 +3,16 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.TibberLocal = exports.BRIDGE_REQUEST_TIMEOUT_MS = void 0;
+exports.TibberLocal = exports.OBIS_STATE_ROLES = exports.BRIDGE_REQUEST_TIMEOUT_MS = void 0;
 exports.bridgeEndpointPath = bridgeEndpointPath;
 exports.selectStalePulseInfoIds = selectStalePulseInfoIds;
 exports.selectEmptyFolderIds = selectEmptyFolderIds;
+exports.getObisStateRole = getObisStateRole;
+exports.getPulseInfoStateRole = getPulseInfoStateRole;
+exports.toRelativeStateId = toRelativeStateId;
+exports.getOfficialStateRole = getOfficialStateRole;
+exports.migrateOfficialStateRoles = migrateOfficialStateRoles;
+exports.listObisCodeNames = listObisCodeNames;
 const axios_1 = __importDefault(require("axios"));
 const date_fns_1 = require("date-fns");
 const projectUtils_js_1 = require("./projectUtils.js");
@@ -30,6 +36,106 @@ function selectStalePulseInfoIds(states, now, maxAgeMs) {
 function selectEmptyFolderIds(remainingStateIds, folderIds) {
     const empty = folderIds.filter(folder => !remainingStateIds.some(id => id.startsWith(`${folder}.`)));
     return empty.sort((a, b) => b.split(".").length - a.split(".").length);
+}
+exports.OBIS_STATE_ROLES = {
+    Power: "value.power",
+    Power_L1: "value.power",
+    Power_L2: "value.power",
+    Power_L3: "value.power",
+    Import_total: "value.energy.consumed",
+    Import_total_tarif_1: "value.energy.consumed",
+    Import_total_tarif_2: "value.energy.consumed",
+    "Import_total_(kWh)": "value.energy.consumed",
+    Export_total: "value.energy.produced",
+    Export_total_tarif_1: "value.energy.produced",
+    Export_total_tarif_2: "value.energy.produced",
+    "Export_total_(kWh)": "value.energy.produced",
+    Current_L1: "value.current",
+    Current_L2: "value.current",
+    Current_L3: "value.current",
+    Voltage_L1: "value.voltage",
+    Voltage_L2: "value.voltage",
+    Voltage_L3: "value.voltage",
+    Net_frequency: "value.frequency",
+    "Potential_Phase_deviation_L1/L2": "value",
+    "Potential_Phase_deviation_L1/L3": "value",
+    "Current/Potential_L1_Phase_deviation": "value",
+    "Current/Potential_L2_Phase_deviation": "value",
+    "Current/Potential_L3_Phase_deviation": "value",
+};
+function getObisStateRole(name) {
+    return exports.OBIS_STATE_ROLES[name];
+}
+function getPulseInfoStateRole(key, commonType) {
+    if (key === "node_uptime_ms" || /^time_in_em\d+_ms$/.test(key)) {
+        return "value.interval";
+    }
+    if (key === "node_uptime" || key === "timestamp") {
+        return undefined;
+    }
+    if (key === "temperature" || key === "node_temperature") {
+        return "value.temperature";
+    }
+    if (key === "battery_voltage" || key === "node_battery_voltage") {
+        return "value.voltage";
+    }
+    if (key === "meter_mode") {
+        return "value";
+    }
+    if (commonType === "number") {
+        return "value";
+    }
+    if (commonType === "boolean") {
+        return "indicator";
+    }
+    return undefined;
+}
+function toRelativeStateId(stateId, namespace) {
+    if (namespace && (stateId === namespace || stateId.startsWith(`${namespace}.`))) {
+        return stateId.slice(namespace.length).replace(/^\./, "");
+    }
+    const match = stateId.match(/(?:^|\.)(LocalPulse\.\d+\..+|Homes\..+)$/);
+    return match ? match[1] : stateId;
+}
+function getOfficialStateRole(stateId, commonType, namespace) {
+    const id = toRelativeStateId(stateId, namespace);
+    if (/^Homes\.[^.]+\.Prices(Today|Tomorrow|History)\.lastUpdate$/.test(id)) {
+        return "date";
+    }
+    const pulseMeasure = id.match(/^LocalPulse\.\d+\.([^.]+)$/);
+    if (pulseMeasure) {
+        return getObisStateRole(pulseMeasure[1]);
+    }
+    const pulseInfo = id.match(/^LocalPulse\.\d+\.PulseInfo\.(.+)$/);
+    if (pulseInfo) {
+        const key = pulseInfo[1].split(".").pop() ?? pulseInfo[1];
+        return getPulseInfoStateRole(key, commonType);
+    }
+    return undefined;
+}
+async function migrateOfficialStateRoles(adapter) {
+    const objects = await adapter.getAdapterObjectsAsync();
+    let updated = 0;
+    for (const [fullId, obj] of Object.entries(objects)) {
+        if (!obj || obj.type !== "state") {
+            continue;
+        }
+        const common = obj.common;
+        const target = getOfficialStateRole(fullId, common?.type, adapter.namespace);
+        if (!target || common?.role === target) {
+            continue;
+        }
+        const relativeId = toRelativeStateId(fullId, adapter.namespace);
+        await adapter.extendObject(relativeId, { common: { role: target } });
+        updated++;
+    }
+    if (updated > 0) {
+        adapter.log.info(`[tibberLocal]: updated official state roles on ${updated} existing object(s)`);
+    }
+    else {
+        adapter.log.debug(`[tibberLocal]: official state roles migration: no objects needed an update`);
+    }
+    return updated;
 }
 class TibberLocal extends projectUtils_js_1.ProjectUtils {
     intervalList;
@@ -250,7 +356,7 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
                     case "node_uptime_ms":
                     case "node_uptime":
                         if (typeof obj[key] === "number") {
-                            void this.checkAndSetValueNumber(`LocalPulse.${pulse}.PulseInfo.${prefix}node_uptime_ms`, obj[key], `Uptime of your Tibber Pulse in ms`, "ms", `date`, false, false, firstTime);
+                            void this.checkAndSetValueNumber(`LocalPulse.${pulse}.PulseInfo.${prefix}node_uptime_ms`, obj[key], `Uptime of your Tibber Pulse in ms`, "ms", `value.interval`, false, false, firstTime);
                             function formatMilliseconds(ms) {
                                 const duration = (0, date_fns_1.intervalToDuration)({ start: 0, end: ms });
                                 const formattedDuration = (0, date_fns_1.formatDuration)(duration, { format: ["months", "days", "hours", "minutes", "seconds"] });
@@ -262,17 +368,17 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
                         break;
                     case "time_in_em0_ms":
                         if (typeof obj[key] === "number") {
-                            void this.checkAndSetValueNumber(`LocalPulse.${pulse}.PulseInfo.${prefix}${key}`, obj[key], this.adapter.config.PulseList[pulse].puName, "ms", `date`, false, false, firstTime);
+                            void this.checkAndSetValueNumber(`LocalPulse.${pulse}.PulseInfo.${prefix}${key}`, obj[key], this.adapter.config.PulseList[pulse].puName, "ms", `value.interval`, false, false, firstTime);
                         }
                         break;
                     case "time_in_em1_ms":
                         if (typeof obj[key] === "number") {
-                            void this.checkAndSetValueNumber(`LocalPulse.${pulse}.PulseInfo.${prefix}${key}`, obj[key], this.adapter.config.PulseList[pulse].puName, "ms", `date`, false, false, firstTime);
+                            void this.checkAndSetValueNumber(`LocalPulse.${pulse}.PulseInfo.${prefix}${key}`, obj[key], this.adapter.config.PulseList[pulse].puName, "ms", `value.interval`, false, false, firstTime);
                         }
                         break;
                     case "time_in_em2_ms":
                         if (typeof obj[key] === "number") {
-                            void this.checkAndSetValueNumber(`LocalPulse.${pulse}.PulseInfo.${prefix}${key}`, obj[key], this.adapter.config.PulseList[pulse].puName, "ms", `date`, false, false, firstTime);
+                            void this.checkAndSetValueNumber(`LocalPulse.${pulse}.PulseInfo.${prefix}${key}`, obj[key], this.adapter.config.PulseList[pulse].puName, "ms", `value.interval`, false, false, firstTime);
                         }
                         break;
                     default:
@@ -283,7 +389,7 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
                             void this.checkAndSetValueBoolean(`LocalPulse.${pulse}.PulseInfo.${prefix}${key}`, obj[key], this.adapter.config.PulseList[pulse].puName, `indicator`, false, false, firstTime);
                         }
                         else {
-                            void this.checkAndSetValueNumber(`LocalPulse.${pulse}.PulseInfo.${prefix}${key}`, obj[key], this.adapter.config.PulseList[pulse].puName, "", `info.name`, false, false, firstTime);
+                            void this.checkAndSetValueNumber(`LocalPulse.${pulse}.PulseInfo.${prefix}${key}`, obj[key], this.adapter.config.PulseList[pulse].puName, "", `value`, false, false, firstTime);
                         }
                 }
             }
@@ -395,7 +501,7 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
                 result.unit = "kWh";
                 result.value = Math.round(result.value) / 1000;
             }
-            void this.checkAndSetValueNumber(`LocalPulse.${pulse}.${result.name}`, result.value, this.adapter.config.PulseList[pulse].puName, result.unit, `info.name`, false, false, forceMode);
+            void this.checkAndSetValueNumber(`LocalPulse.${pulse}.${result.name}`, result.value, this.adapter.config.PulseList[pulse].puName, result.unit, getObisStateRole(result.name) ?? `value`, false, false, forceMode);
             this.adapter.log.debug(`[tibberLocal]: Pulse mode 3 parse result: ${JSON.stringify(result)}`);
             const formattedMatch = match[0].replace(/(..)/g, "$1 ").trim();
             output.push(`${(0, date_fns_1.format)(new Date(), "HH:mm:ss.SSS")}: ${formattedMatch}\n`);
@@ -424,7 +530,7 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
                     const value = Math.round(Number(match[2]) * 10) / 10;
                     const unit = match[3];
                     PulseParseResults.push({ name, value, unit });
-                    void this.checkAndSetValueNumber(`LocalPulse.${pulse}.${name}`, value, this.adapter.config.PulseList[pulse].puName, unit, `info.name`, false, false, forceMode);
+                    void this.checkAndSetValueNumber(`LocalPulse.${pulse}.${name}`, value, this.adapter.config.PulseList[pulse].puName, unit, getObisStateRole(name) ?? `value`, false, false, forceMode);
                 }
             }
         }
@@ -553,60 +659,63 @@ function findDlmsUnitByCode(decimalCode) {
     const found = dlmsUnits.find(item => item.code === decimalCode);
     return found ? found.unit : "";
 }
+const obisCodesWithNames = [
+    { code: "0100100700ff", name: "Power" },
+    { code: "16.7.0", name: "Power" },
+    { code: "01000f0700ff", name: "Power", checkSign: true },
+    { code: "0100010800ff", name: "Import_total" },
+    { code: "1.8.0", name: "Import_total" },
+    { code: "0100010801ff", name: "Import_total_tarif_1" },
+    { code: "1.8.1", name: "Import_total_tarif_1" },
+    { code: "0100010802ff", name: "Import_total_tarif_2" },
+    { code: "1.8.2", name: "Import_total_tarif_2" },
+    { code: "0100020800ff", name: "Export_total" },
+    { code: "2.8.0", name: "Export_total" },
+    { code: "0100020801ff", name: "Export_total_tarif_1" },
+    { code: "2.8.1", name: "Export_total_tarif_1" },
+    { code: "0100020802ff", name: "Export_total_tarif_2" },
+    { code: "2.8.2", name: "Export_total_tarif_2" },
+    { code: "0100010800ff_in_k", name: "Import_total_(kWh)" },
+    { code: "0100020800ff_in_k", name: "Export_total_(kWh)" },
+    { code: "0100240700ff", name: "Power_L1" },
+    { code: "36.7.0", name: "Power_L1" },
+    { code: "0100380700ff", name: "Power_L2" },
+    { code: "56.7.0", name: "Power_L2" },
+    { code: "01004c0700ff", name: "Power_L3" },
+    { code: "76.7.0", name: "Power_L3" },
+    { code: "0100200700ff", name: "Voltage_L1" },
+    { code: "32.7.0", name: "Voltage_L1" },
+    { code: "0100340700ff", name: "Voltage_L2" },
+    { code: "52.7.0", name: "Voltage_L2" },
+    { code: "0100480700ff", name: "Voltage_L3" },
+    { code: "72.7.0", name: "Voltage_L3" },
+    { code: "01001f0700ff", name: "Current_L1" },
+    { code: "31.7.0", name: "Current_L1" },
+    { code: "0100330700ff", name: "Current_L2" },
+    { code: "51.7.0", name: "Current_L2" },
+    { code: "0100470700ff", name: "Current_L3" },
+    { code: "71.7.0", name: "Current_L3" },
+    { code: "01000e0700ff", name: "Net_frequency" },
+    { code: "14.7.0", name: "Net_frequency" },
+    { code: "0100510701ff", name: "Potential_Phase_deviation_L1/L2" },
+    { code: "81.7.1", name: "Potential_Phase_deviation_L1/L2" },
+    { code: "0100510702ff", name: "Potential_Phase_deviation_L1/L3" },
+    { code: "81.7.2", name: "Potential_Phase_deviation_L1/L3" },
+    { code: "0100510704ff", name: "Current/Potential_L1_Phase_deviation" },
+    { code: "81.7.4", name: "Current/Potential_L1_Phase_deviation" },
+    { code: "010051070fff", name: "Current/Potential_L2_Phase_deviation" },
+    { code: "81.7.15", name: "Current/Potential_L2_Phase_deviation" },
+    { code: "010051071aff", name: "Current/Potential_L3_Phase_deviation" },
+    { code: "81.7.26", name: "Current/Potential_L3_Phase_deviation" },
+];
+function listObisCodeNames() {
+    return [...new Set(obisCodesWithNames.map(item => item.name))];
+}
 function findObisCodeName(code) {
     if (!isValidObisCode(code)) {
         return `Found invalid OBIS-Code: ${code}`;
     }
-    const obisCodesWithNames = [
-        { code: "0100100700ff", name: "Power" },
-        { code: "16.7.0", name: "Power" },
-        { code: "01000f0700ff", name: "Power", checkSign: true },
-        { code: "0100010800ff", name: "Import_total" },
-        { code: "1.8.0", name: "Import_total" },
-        { code: "0100010801ff", name: "Import_total_tarif_1" },
-        { code: "1.8.1", name: "Import_total_tarif_1" },
-        { code: "0100010802ff", name: "Import_total_tarif_2" },
-        { code: "1.8.2", name: "Import_total_tarif_2" },
-        { code: "0100020800ff", name: "Export_total" },
-        { code: "2.8.0", name: "Export_total" },
-        { code: "0100020801ff", name: "Export_total_tarif_1" },
-        { code: "2.8.1", name: "Export_total_tarif_1" },
-        { code: "0100020802ff", name: "Export_total_tarif_2" },
-        { code: "2.8.2", name: "Export_total_tarif_2" },
-        { code: "0100010800ff_in_k", name: "Import_total_(kWh)" },
-        { code: "0100020800ff_in_k", name: "Export_total_(kWh)" },
-        { code: "0100240700ff", name: "Power_L1" },
-        { code: "36.7.0", name: "Power_L1" },
-        { code: "0100380700ff", name: "Power_L2" },
-        { code: "56.7.0", name: "Power_L2" },
-        { code: "01004c0700ff", name: "Power_L3" },
-        { code: "76.7.0", name: "Power_L3" },
-        { code: "0100200700ff", name: "Voltage_L1" },
-        { code: "32.7.0", name: "Voltage_L1" },
-        { code: "0100340700ff", name: "Voltage_L2" },
-        { code: "52.7.0", name: "Voltage_L2" },
-        { code: "0100480700ff", name: "Voltage_L3" },
-        { code: "72.7.0", name: "Voltage_L3" },
-        { code: "01001f0700ff", name: "Current_L1" },
-        { code: "31.7.0", name: "Current_L1" },
-        { code: "0100330700ff", name: "Current_L2" },
-        { code: "51.7.0", name: "Current_L2" },
-        { code: "0100470700ff", name: "Current_L3" },
-        { code: "71.7.0", name: "Current_L3" },
-        { code: "01000e0700ff", name: "Net_frequency" },
-        { code: "14.7.0", name: "Net_frequency" },
-        { code: "0100510701ff", name: "Potential_Phase_deviation_L1/L2" },
-        { code: "81.7.1", name: "Potential_Phase_deviation_L1/L2" },
-        { code: "0100510702ff", name: "Potential_Phase_deviation_L1/L3" },
-        { code: "81.7.2", name: "Potential_Phase_deviation_L1/L3" },
-        { code: "0100510704ff", name: "Current/Potential_L1_Phase_deviation" },
-        { code: "81.7.4", name: "Current/Potential_L1_Phase_deviation" },
-        { code: "010051070fff", name: "Current/Potential_L2_Phase_deviation" },
-        { code: "81.7.15", name: "Current/Potential_L2_Phase_deviation" },
-        { code: "010051071aff", name: "Current/Potential_L3_Phase_deviation" },
-        { code: "81.7.26", name: "Current/Potential_L3_Phase_deviation" },
-    ];
-    const found = obisCodesWithNames.find((item) => item.code === code);
+    const found = obisCodesWithNames.find(item => item.code === code);
     return found ? found.name : `Found unknown OBIS-Code: ${code}`;
 }
 function isValidObisCode(code) {
