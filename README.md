@@ -101,8 +101,7 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
-
-### **WORK IN PROGRESS**
+### 7.4.3 (2026-11-29)
 
 - (HombachC) updated @iobroker/testing to 6.3.4
 - (Schimi1983) fixed calculator channels not being calculated right after the adapter start
@@ -147,12 +146,6 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 - (HombachC) ignore price slots without total price in minimum/maximum/average calculation
 - (HombachC) updated dependencies
 - (HombachC) fixed adapter checker warnings
-
-### 7.3.2 (2026-09-27)
-
-- (HombachC) fixed local Pulse uptime not being converted on Bridge firmware ≥1794: the renamed `node_uptime` field (now in ms) is again shown as a human-readable duration, same as the former `node_uptime_ms` (#947)
-- (HombachC) local Pulse: automatically remove orphaned PulseInfo states left behind by a Bridge firmware update (metrics restructured from node_status/hub_attachments to node/ir/hub) — states not updated for more than 14 days are pruned on startup, and empty folders are removed afterwards (#947)
-- (HombachC) docs: link the local Pulse guide directly to marq24's Bridge preparation instructions
 
 ### Old Changes see [CHANGELOG OLD](CHANGELOG_OLD.md)
 
