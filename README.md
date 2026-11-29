@@ -108,6 +108,7 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 - (Schimi1983) fixed calculator channels not being calculated right after the adapter start
 - (HombachC) local Pulse states now use the official ioBroker roles (e.g. value.power, value.energy.consumed); existing objects are updated once on start
 - (HombachC) updated dependencies
+- (Schimi1983) the User-Agent sent to Tibber now contains ioBroker and adapter version plus an anonymous installation id instead of parts of the API token, as required by Tibber
 - (Schimi1983) calculator: all output states of a channel are created before the first calculation, and block states are removed when a channel no longer uses them
 
 ### 7.4.2 (2026-11-27)
