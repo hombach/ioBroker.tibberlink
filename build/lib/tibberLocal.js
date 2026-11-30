@@ -3,7 +3,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.TibberLocal = exports.OBIS_STATE_ROLES = exports.BRIDGE_REQUEST_TIMEOUT_MS = void 0;
+exports.TibberLocal = exports.OBIS_STATE_ROLES = exports.BRIDGE_STATUS_INTERVAL_MS = exports.BRIDGE_REQUEST_TIMEOUT_MS = void 0;
+exports.findConfiguredNode = findConfiguredNode;
 exports.bridgeEndpointPath = bridgeEndpointPath;
 exports.selectStalePulseInfoIds = selectStalePulseInfoIds;
 exports.selectEmptyFolderIds = selectEmptyFolderIds;
@@ -17,6 +18,16 @@ const axios_1 = __importDefault(require("axios"));
 const date_fns_1 = require("date-fns");
 const projectUtils_js_1 = require("./projectUtils.js");
 exports.BRIDGE_REQUEST_TIMEOUT_MS = 10_000;
+exports.BRIDGE_STATUS_INTERVAL_MS = 300_000;
+function findConfiguredNode(nodes, nodeId) {
+    const list = Array.isArray(nodes) ? nodes : [];
+    const knownNodeIds = list
+        .map(node => node?.node_id)
+        .filter((id) => typeof id === "number")
+        .sort((a, b) => a - b);
+    const node = list.find(n => n?.node_id === Number(nodeId));
+    return { found: node !== undefined, available: node?.available === true, knownNodeIds };
+}
 function bridgeEndpointPath(kind, mode, nodeId) {
     if (kind === "data") {
         return mode === "new" ? `/node_data.json?node_id=${nodeId}` : `/data.json?node_id=${nodeId}`;
@@ -146,6 +157,8 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
     MetricsDataInterval = 60000;
     meterModes = new Map();
     pollsInFlight = new Set();
+    missingNodeWarned = new Set();
+    unsupportedBridgePaths = new Set();
     constructor(adapter) {
         super(adapter);
         this.intervalList = [];
@@ -189,6 +202,17 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
                 }, this.MetricsDataInterval);
                 if (jobBridgeMetrics) {
                     this.intervalList.push(jobBridgeMetrics);
+                }
+                void this.updateBridgeInfo(pulse);
+                const jobBridgeStatus = this.adapter.setInterval(() => {
+                    const jobKey = `${pulse}.bridge`;
+                    if (!this.tryStartPoll(jobKey)) {
+                        return;
+                    }
+                    void this.updateBridgeInfo(pulse).finally(() => this.pollsInFlight.delete(jobKey));
+                }, exports.BRIDGE_STATUS_INTERVAL_MS);
+                if (jobBridgeStatus) {
+                    this.intervalList.push(jobBridgeStatus);
                 }
                 const jobPulseLocal = this.adapter.setInterval(() => {
                     const jobKey = `${pulse}.data`;
@@ -259,6 +283,78 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
         }
         this.pollsInFlight.add(jobKey);
         return true;
+    }
+    async updateBridgeInfo(pulse) {
+        const prefix = `LocalPulse.${pulse}.BridgeInfo`;
+        const status = await this.getBridgeJson(pulse, "/status.json");
+        if (status && typeof status === "object") {
+            await this.checkAndSetChannel(prefix, "Bridge info");
+            if (status.firmware?.esp) {
+                await this.checkAndSetValue(`${prefix}.firmware_esp`, String(status.firmware.esp), "Firmware of the Bridge (Wi-Fi part)", "info.firmware");
+            }
+            if (status.firmware?.efr) {
+                await this.checkAndSetValue(`${prefix}.firmware_efr`, String(status.firmware.efr), "Firmware of the Bridge (radio part)", "info.firmware");
+            }
+            if (typeof status.wifi_status?.rssi === "number") {
+                await this.checkAndSetValueNumber(`${prefix}.wifi_rssi`, status.wifi_status.rssi, "Wi-Fi signal strength of the Bridge", "dBm", "value.rssi");
+            }
+            if (typeof status.mqtt_status?.connected === "boolean") {
+                await this.checkAndSetValueBoolean(`${prefix}.cloud_connected`, status.mqtt_status.connected, "Bridge is connected to the Tibber cloud (needed for the live feed and the Tibber app)", "indicator.reachable");
+            }
+            if (typeof status.up_time === "number") {
+                await this.checkAndSetValueNumber(`${prefix}.uptime_ms`, status.up_time, "Time since the last Bridge restart", "ms", "value.interval");
+            }
+            if (typeof status.ota_update_running === "boolean") {
+                await this.checkAndSetValueBoolean(`${prefix}.ota_update_running`, status.ota_update_running, "Bridge firmware update is running", "indicator.working");
+            }
+        }
+        const nodes = await this.getBridgeJson(pulse, "/nodes.json");
+        if (Array.isArray(nodes)) {
+            const nodeId = this.adapter.config.PulseList[pulse].tibberPulseLocalNodeId;
+            const result = findConfiguredNode(nodes, nodeId);
+            if (!result.found) {
+                if (!this.missingNodeWarned.has(pulse)) {
+                    this.missingNodeWarned.add(pulse);
+                    const known = result.knownNodeIds.length ? result.knownNodeIds.join(", ") : "none";
+                    this.adapter.log.warn(`[tibberLocal]: Pulse ${pulse}: node ID ${nodeId} is not paired with the Bridge - paired node IDs: ${known}. Please check the node ID in the instance settings.`);
+                }
+            }
+            else if (this.missingNodeWarned.delete(pulse)) {
+                this.adapter.log.info(`[tibberLocal]: Pulse ${pulse}: node ID ${nodeId} found on the Bridge again`);
+            }
+            await this.checkAndSetChannel(prefix, "Bridge info");
+            await this.checkAndSetValueBoolean(`${prefix}.node_available`, result.available, "Pulse is paired with the Bridge and currently reachable", "indicator.reachable");
+        }
+    }
+    async getBridgeJson(pulse, path) {
+        const bridgeUrl = this.adapter.config.PulseList[pulse].tibberBridgeUrl;
+        const pathKey = `${bridgeUrl}${path}`;
+        if (this.unsupportedBridgePaths.has(pathKey)) {
+            return undefined;
+        }
+        try {
+            const response = await axios_1.default.request({
+                method: "GET",
+                baseURL: `http://${bridgeUrl}`,
+                url: path,
+                timeout: exports.BRIDGE_REQUEST_TIMEOUT_MS,
+                headers: {
+                    Authorization: `Basic ${Buffer.from(`admin:${this.adapter.config.PulseList[pulse].tibberBridgePassword}`).toString("base64")}`,
+                },
+            });
+            return response.data;
+        }
+        catch (error) {
+            const status = error?.response?.status;
+            if (status === 404) {
+                this.unsupportedBridgePaths.add(pathKey);
+                this.adapter.log.debug(`[tibberLocal]: Bridge has no ${path} (older firmware) - not requested again`);
+            }
+            else {
+                this.adapter.log.debug(`[tibberLocal]: reading ${path} from the Bridge failed: ${error.message}`);
+            }
+            return undefined;
+        }
     }
     async getPulseData(pulse) {
         const auth = `Basic ${Buffer.from(`admin:${this.adapter.config.PulseList[pulse].tibberBridgePassword}`).toString("base64")}`;
