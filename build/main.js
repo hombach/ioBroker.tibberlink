@@ -198,9 +198,9 @@ class Tibberlink extends utils.Adapter {
                         this.log.warn(tibberAPICaller.generateErrorMessage(error, `setup of calculator states`));
                     }
                 }
-                void this.jobPricesTodayLOOP(tibberAPICaller);
-                void this.jobPricesTomorrowLOOP(tibberAPICaller);
                 void tibberCalculator.startCalculatorTasks(false, true);
+                void this.jobPricesTodayLOOP(tibberAPICaller).then(ok => ok && this.refreshCalculatorAndCharts(tibberCalculator));
+                void this.jobPricesTomorrowLOOP(tibberAPICaller).then(ok => ok && this.refreshCalculatorAndCharts(tibberCalculator));
                 void tibberAPICaller.updateConsumptionAllHomes().then(() => tibberAPICaller.updateProductionAllHomes());
                 void this.tibberCharts.generateFlexChartJSONAllHomes(this.homeInfoList);
                 const jobCurrentPrice = cron_1.CronJob.from({
@@ -235,7 +235,7 @@ class Tibberlink extends utils.Adapter {
                         void this.tibberCharts.generateFlexChartJSONAllHomes(this.homeInfoList);
                     },
                     start: true,
-                    runOnInit: true,
+                    runOnInit: false,
                 });
                 if (jobPricesToday) {
                     this.cronList.push(jobPricesToday);
@@ -255,7 +255,7 @@ class Tibberlink extends utils.Adapter {
                         void this.tibberCharts.generateFlexChartJSONAllHomes(this.homeInfoList);
                     },
                     start: true,
-                    runOnInit: true,
+                    runOnInit: false,
                 });
                 if (jobPricesTomorrow) {
                     this.cronList.push(jobPricesTomorrow);
@@ -439,26 +439,39 @@ class Tibberlink extends utils.Adapter {
     }
     async jobPricesTodayLOOP(tibberAPICaller) {
         let okPrice = false;
-        let attempt = 0;
-        do {
-            attempt++;
+        for (let attempt = 1; attempt <= 10; attempt++) {
+            if (attempt > 1) {
+                await this.delay(this.getRandomDelay(4, 6));
+            }
             okPrice = await tibberAPICaller.updatePricesTodayAllHomes(this.homeInfoList, tibber_api_1.PriceResolution.QUARTER_HOURLY, true);
             this.log.debug(`Loop job PricesToday - attempt ${attempt}, okPrice: ${okPrice}`);
-            await this.delay(this.getRandomDelay(4, 6));
-        } while (!okPrice && attempt < 10);
+            if (okPrice) {
+                break;
+            }
+        }
         if (okPrice) {
             await tibberAPICaller.updateCurrentPriceAllHomes(this.homeInfoList);
         }
+        return okPrice;
     }
     async jobPricesTomorrowLOOP(tibberAPICaller) {
+        const maxAttempts = (0, projectUtils_js_1.pricesTomorrowExpected)() ? 8 : 1;
         let okPrice = false;
-        let attempt = 0;
-        do {
-            attempt++;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+            if (attempt > 1) {
+                await this.delay(this.getRandomDelay(4, 6));
+            }
             okPrice = await tibberAPICaller.updatePricesTomorrowAllHomes(this.homeInfoList, tibber_api_1.PriceResolution.QUARTER_HOURLY, true);
-            this.log.debug(`Loop job PricesTomorrow - attempt ${attempt}, okPrice: ${okPrice}`);
-            await this.delay(this.getRandomDelay(4, 6));
-        } while (!okPrice && attempt < 8);
+            this.log.debug(`Loop job PricesTomorrow - attempt ${attempt}/${maxAttempts}, okPrice: ${okPrice}`);
+            if (okPrice) {
+                break;
+            }
+        }
+        return okPrice;
+    }
+    refreshCalculatorAndCharts(tibberCalculator) {
+        void tibberCalculator.startCalculatorTasks();
+        void this.tibberCharts.generateFlexChartJSONAllHomes(this.homeInfoList);
     }
     async maybeScheduleAfternoonPricesTomorrowRetry(tibberAPICaller) {
         if (!(0, projectUtils_js_1.isAfternoonPricesTomorrowRetryWindow)()) {

@@ -10,6 +10,7 @@ import {
 	hashInstallationId,
 	isAfternoonPricesTomorrowRetryWindow,
 	isIso8601WithOffset,
+	pricesTomorrowExpected,
 	pricesTomorrowStateNeedsFetch,
 	toBoolean,
 	type IHomeInfo,
@@ -230,9 +231,11 @@ class Tibberlink extends utils.Adapter {
 				}
 
 				// (force) get current prices and start calculator tasks once for the FIRST time
-				void this.jobPricesTodayLOOP(tibberAPICaller);
-				void this.jobPricesTomorrowLOOP(tibberAPICaller);
+				// @KI_HINWEIS: the startup loops are the only startup price fetch (the price cron jobs no longer use runOnInit,
+				// which fetched the same prices again 4-6 minutes later); calculator and charts are refreshed as soon as prices arrive
 				void tibberCalculator.startCalculatorTasks(false, true);
+				void this.jobPricesTodayLOOP(tibberAPICaller).then(ok => ok && this.refreshCalculatorAndCharts(tibberCalculator));
+				void this.jobPricesTomorrowLOOP(tibberAPICaller).then(ok => ok && this.refreshCalculatorAndCharts(tibberCalculator));
 				// Get consumption and production data for the first time
 				void tibberAPICaller.updateConsumptionAllHomes().then(() => tibberAPICaller.updateProductionAllHomes());
 				void this.tibberCharts.generateFlexChartJSONAllHomes(this.homeInfoList);
@@ -275,7 +278,7 @@ class Tibberlink extends utils.Adapter {
 						void this.tibberCharts.generateFlexChartJSONAllHomes(this.homeInfoList);
 					},
 					start: true,
-					runOnInit: true,
+					runOnInit: false,
 				});
 				if (jobPricesToday) {
 					this.cronList.push(jobPricesToday);
@@ -298,7 +301,7 @@ class Tibberlink extends utils.Adapter {
 						void this.tibberCharts.generateFlexChartJSONAllHomes(this.homeInfoList);
 					},
 					start: true,
-					runOnInit: true,
+					runOnInit: false,
 				});
 				if (jobPricesTomorrow) {
 					this.cronList.push(jobPricesTomorrow);
@@ -514,42 +517,63 @@ class Tibberlink extends utils.Adapter {
 
 	/**
 	 * Loops until today's prices for all homes have been successfully fetched from the Tibber server.
-	 * Called during adapter startup; retries up to 10 times with a random delay between attempts.
+	 * Called during adapter startup; up to 10 attempts, waiting 4-6 minutes only before a retry.
 	 * On success, also triggers an immediate current-price update.
 	 *
 	 * @param tibberAPICaller - TibberAPICaller instance used to fetch price data.
-	 * @returns Resolves when prices have been fetched or the maximum number of attempts is reached.
+	 * @returns true if the prices were fetched.
 	 */
-	private async jobPricesTodayLOOP(tibberAPICaller: TibberAPICaller): Promise<void> {
+	private async jobPricesTodayLOOP(tibberAPICaller: TibberAPICaller): Promise<boolean> {
 		let okPrice = false;
-		let attempt = 0;
-		do {
-			attempt++;
+		for (let attempt = 1; attempt <= 10; attempt++) {
+			if (attempt > 1) {
+				await this.delay(this.getRandomDelay(4, 6));
+			}
 			okPrice = await tibberAPICaller.updatePricesTodayAllHomes(this.homeInfoList, PriceResolution.QUARTER_HOURLY, true);
 			this.log.debug(`Loop job PricesToday - attempt ${attempt}, okPrice: ${okPrice}`);
-			await this.delay(this.getRandomDelay(4, 6));
-		} while (!okPrice && attempt < 10);
+			if (okPrice) {
+				break;
+			}
+		}
 		if (okPrice) {
 			await tibberAPICaller.updateCurrentPriceAllHomes(this.homeInfoList);
 		}
+		return okPrice;
 	}
 
 	/**
 	 * Loops until tomorrow's prices for all homes have been successfully fetched from the Tibber server.
-	 * Called during adapter startup; retries up to 8 times with a random delay between attempts.
+	 * Called during adapter startup. Before 13:00 Tibber has no prices for tomorrow yet, so only one
+	 * attempt is made (the 12:56 job and the afternoon retry fetch them later); from 13:00 on up to 8
+	 * attempts, waiting 4-6 minutes only before a retry.
 	 *
 	 * @param tibberAPICaller - TibberAPICaller instance used to fetch price data.
-	 * @returns Resolves when prices have been fetched or the maximum number of attempts is reached.
+	 * @returns true if the prices were fetched.
 	 */
-	private async jobPricesTomorrowLOOP(tibberAPICaller: TibberAPICaller): Promise<void> {
+	private async jobPricesTomorrowLOOP(tibberAPICaller: TibberAPICaller): Promise<boolean> {
+		const maxAttempts = pricesTomorrowExpected() ? 8 : 1;
 		let okPrice = false;
-		let attempt = 0;
-		do {
-			attempt++;
+		for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+			if (attempt > 1) {
+				await this.delay(this.getRandomDelay(4, 6));
+			}
 			okPrice = await tibberAPICaller.updatePricesTomorrowAllHomes(this.homeInfoList, PriceResolution.QUARTER_HOURLY, true);
-			this.log.debug(`Loop job PricesTomorrow - attempt ${attempt}, okPrice: ${okPrice}`);
-			await this.delay(this.getRandomDelay(4, 6));
-		} while (!okPrice && attempt < 8);
+			this.log.debug(`Loop job PricesTomorrow - attempt ${attempt}/${maxAttempts}, okPrice: ${okPrice}`);
+			if (okPrice) {
+				break;
+			}
+		}
+		return okPrice;
+	}
+
+	/**
+	 * Re-runs the calculator and regenerates the charts, e.g. after new prices arrived.
+	 *
+	 * @param tibberCalculator - Calculator instance of this adapter start.
+	 */
+	private refreshCalculatorAndCharts(tibberCalculator: TibberCalculator): void {
+		void tibberCalculator.startCalculatorTasks();
+		void this.tibberCharts.generateFlexChartJSONAllHomes(this.homeInfoList);
 	}
 
 	/**

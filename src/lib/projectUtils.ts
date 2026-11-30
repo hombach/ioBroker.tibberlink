@@ -68,6 +68,17 @@ export function isAfternoonPricesTomorrowRetryWindow(now: Date = new Date()): bo
 }
 
 /**
+ * Whether tomorrow's prices can already be expected from Tibber. They are published around 13:00 local
+ * time - before that an empty answer is normal and retrying only costs API calls.
+ *
+ * @param now - Reference time (defaults to now); injectable for tests.
+ * @returns true from 13:00 local time on.
+ */
+export function pricesTomorrowExpected(now: Date = new Date()): boolean {
+	return now.getHours() >= 13;
+}
+
+/**
  * Whether a PricesTomorrow.json state value still needs a Tibber fetch.
  * Mirrors the skip rule in `updatePricesTomorrow`: filled when slot[2].startsAt is on/after tomorrow 00:00.
  *

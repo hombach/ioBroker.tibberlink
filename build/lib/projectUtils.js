@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ProjectUtils = exports.enCalcType = void 0;
 exports.getCalcTypeDescription = getCalcTypeDescription;
 exports.isAfternoonPricesTomorrowRetryWindow = isAfternoonPricesTomorrowRetryWindow;
+exports.pricesTomorrowExpected = pricesTomorrowExpected;
 exports.pricesTomorrowStateNeedsFetch = pricesTomorrowStateNeedsFetch;
 exports.toBoolean = toBoolean;
 exports.isIso8601WithOffset = isIso8601WithOffset;
@@ -40,6 +41,9 @@ function getCalcTypeDescription(calcType) {
 function isAfternoonPricesTomorrowRetryWindow(now = new Date()) {
     const hour = now.getHours();
     return hour >= 13 && hour < 20;
+}
+function pricesTomorrowExpected(now = new Date()) {
+    return now.getHours() >= 13;
 }
 function pricesTomorrowStateNeedsFetch(jsonVal, now = new Date()) {
     const morgen = new Date(now);
