@@ -126,6 +126,18 @@ describe("TibberPulse – invalid token handling (tibber-api 6)", () => {
 		assert.strictEqual((pulse.tibberFeed as unknown as { _autoReconnect: boolean })._autoReconnect, true, "tibber-api auto-reconnect enabled");
 	});
 
+	it("deactivates the feed after a GraphQL unauthenticated error so tibber-api does not auto-reconnect", async () => {
+		const { pulse } = makeFeedPulse();
+		// production feeds are created with config.active = true; the mock config omits it
+		(pulse.tibberFeed as unknown as { _active: boolean })._active = true;
+
+		pulse.tibberFeed.emit("error", [{ message: "x", extensions: { code: "UNAUTHENTICATED" } }]);
+		await drainMicrotasks();
+
+		assert.strictEqual(pulse.feedUnauthenticated, true);
+		assert.strictEqual(pulse.tibberFeed.active, false, "active = false cancels tibber-api auto-reconnect after close()");
+	});
+
 	it("keeps warning (not stopping) on other feed errors", async () => {
 		const { pulse } = makeFeedPulse();
 		pulse.tibberFeed.emit("error", "Connection timeout");
