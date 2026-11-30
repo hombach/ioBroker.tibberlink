@@ -254,7 +254,8 @@ export class TibberPulse extends ProjectUtils {
 			`Tibber feed for home ${this.tibberConfig.homeId ?? "unknown"} rejected the API token (unauthenticated) - reconnects stopped. Please verify your Tibber API token and restart the adapter.`,
 		);
 		try {
-			this.tibberFeed.close();
+			// active = false closes the socket and cancels pending (re)connect timers inside tibber-api
+			this.tibberFeed.active = false;
 		} catch (error) {
 			this.adapter.log.debug(`Error on feed close after unauthenticated: ${(error as Error).message}`);
 		}
