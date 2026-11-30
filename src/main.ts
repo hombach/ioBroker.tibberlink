@@ -87,10 +87,11 @@ class Tibberlink extends utils.Adapter {
 			}
 		}
 
+		// @KI_HINWEIS: Tibber requires a User-Agent with platform and driver version (developer.tibber.com/docs/guides/calling-api);
+		// tibber-api appends its own "bisand/tibber-api/x.y.z". Built before the token check - the Data API works without the token.
+		this.userAgent = buildUserAgent(this.version, this.getControllerVersion(), await this.getInstallationId());
+
 		if (this.config.TibberAPIToken) {
-			// @KI_HINWEIS: Tibber requires a User-Agent with platform and driver version (developer.tibber.com/docs/guides/calling-api);
-			// tibber-api appends its own "bisand/tibber-api/x.y.z"
-			this.userAgent = buildUserAgent(this.version, this.getControllerVersion(), await this.getInstallationId());
 			// Need 2 configs - API and Feed (feed changed query url)
 			const tibberConfigAPI: IConfig = {
 				active: true,
@@ -458,6 +459,7 @@ class Tibberlink extends utils.Adapter {
 
 		// Tibber Data API — vehicles & chargers (independent of TibberAPIToken)
 		if (this.config.TibberClientId && this.config.TibberClientSecret) {
+			this.tibberDataAPI.setUserAgent(this.userAgent);
 			const initialized = await this.tibberDataAPI.initialize();
 			if (initialized) {
 				void this.tibberDataAPI.updateVehicleData();
