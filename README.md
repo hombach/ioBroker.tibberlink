@@ -101,13 +101,18 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
-
 ### **WORK IN PROGRESS**
 
+- (Schimi1983) live feed: connections are now closed when the adapter stops, reconnects are handled by tibber-api with backoff, and info.connection is only true when all live feeds are connected
+
+### 7.4.3 (2026-11-29)
+
+- (HombachC) updated @iobroker/testing to 6.3.4
 - (Schimi1983) fixed calculator channels not being calculated right after the adapter start
 - (HombachC) local Pulse states now use the official ioBroker roles (e.g. value.power, value.energy.consumed); existing objects are updated once on start
 - (HombachC) updated dependencies
-- (Schimi1983) live feed: connections are now closed when the adapter stops, reconnects are handled by tibber-api with backoff, and info.connection is only true when all live feeds are connected
+- (Schimi1983) the User-Agent sent to Tibber now contains ioBroker and adapter version plus an anonymous installation id instead of parts of the API token, as required by Tibber
+- (Schimi1983) calculator: all output states of a channel are created before the first calculation, and block states are removed when a channel no longer uses them
 
 ### 7.4.2 (2026-11-27)
 
@@ -145,12 +150,6 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 - (HombachC) ignore price slots without total price in minimum/maximum/average calculation
 - (HombachC) updated dependencies
 - (HombachC) fixed adapter checker warnings
-
-### 7.3.2 (2026-09-27)
-
-- (HombachC) fixed local Pulse uptime not being converted on Bridge firmware ≥1794: the renamed `node_uptime` field (now in ms) is again shown as a human-readable duration, same as the former `node_uptime_ms` (#947)
-- (HombachC) local Pulse: automatically remove orphaned PulseInfo states left behind by a Bridge firmware update (metrics restructured from node_status/hub_attachments to node/ir/hub) — states not updated for more than 14 days are pruned on startup, and empty folders are removed afterwards (#947)
-- (HombachC) docs: link the local Pulse guide directly to marq24's Bridge preparation instructions
 
 ### Old Changes see [CHANGELOG OLD](CHANGELOG_OLD.md)
 
