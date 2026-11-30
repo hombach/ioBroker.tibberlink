@@ -154,7 +154,7 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
     stalePulseInfoChecked = new Set();
     TestData = "";
     TestMode = false;
-    MetricsDataInterval = 60000;
+    MetricsDataInterval = 300_000;
     meterModes = new Map();
     pollsInFlight = new Set();
     missingNodeWarned = new Set();

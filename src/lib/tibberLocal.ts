@@ -284,7 +284,10 @@ export class TibberLocal extends ProjectUtils {
 
 	// TestMode = true;
 	TestMode = false;
-	MetricsDataInterval = 60000;
+	/** Poll interval for the Bridge metrics (PulseInfo). */
+	// @KI_HINWEIS: the Pulse sends new metrics only every 5 min (node parameter `metric_report_period_ms` = 300000),
+	// a shorter interval only re-reads and re-writes the same values (#992)
+	MetricsDataInterval = 300_000;
 	/** Per Pulse index: meter mode reported by the Bridge metrics (each Pulse can use a different mode). */
 	private readonly meterModes = new Map<number, number>();
 	/** Running poll jobs ("<pulse>.data" / "<pulse>.metrics") - a new poll is skipped while the previous one is still running. */
