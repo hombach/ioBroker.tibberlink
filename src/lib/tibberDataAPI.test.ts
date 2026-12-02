@@ -146,37 +146,108 @@ describe("TibberDataAPI – describeError (#940)", () => {
 });
 
 describe("TibberDataAPI – User-Agent", () => {
-	type HomesFetcher = { fetchHomes(token: string): Promise<unknown> };
+	const adapterUserAgent = "ioBroker/7.2.5 ioBroker.tibberlink/7.4.3 (0123456789abcdef)";
 
-	async function capturedHeaders(userAgent?: string): Promise<Record<string, string>> {
+	type DataApiPrivate = {
+		exchangeCode(clientId: string, clientSecret: string, code: string): Promise<unknown>;
+		refreshTokens(clientId: string, clientSecret: string, refreshToken: string): Promise<unknown>;
+		fetchHomes(token: string): Promise<unknown>;
+		fetchDevices(token: string, homeId: string): Promise<unknown>;
+		fetchDevice(token: string, homeId: string, deviceId: string): Promise<unknown>;
+	};
+
+	const tokenData = { access_token: "access-token", refresh_token: "refresh-token", expires_in: 3600 };
+
+	async function capturedHeaders(
+		method: "get" | "post",
+		invoke: (api: DataApiPrivate) => Promise<unknown>,
+		userAgent?: string,
+	): Promise<Record<string, string>> {
 		const { adapter } = createMockAdapter();
 		const api = new TibberDataAPI(adapter);
 		if (userAgent !== undefined) {
 			api.setUserAgent(userAgent);
 		}
 		let headers: Record<string, string> = {};
-		const original = axios.get;
-		(axios as unknown as { get: (url: string, cfg: { headers: Record<string, string> }) => Promise<unknown> }).get = (_url, cfg) => {
+		const original = axios[method];
+		const stub = (...args: unknown[]): Promise<unknown> => {
+			const cfg = (method === "get" ? args[1] : args[2]) as { headers: Record<string, string> };
 			headers = cfg.headers;
-			return Promise.resolve({ data: [] });
+			return Promise.resolve(method === "post" ? { data: tokenData } : { data: [] });
 		};
+		(axios as unknown as Record<"get" | "post", unknown>)[method] = stub;
 		try {
-			await (api as unknown as HomesFetcher).fetchHomes("token-123");
+			await invoke(api as unknown as DataApiPrivate);
 		} finally {
-			(axios as unknown as { get: typeof original }).get = original;
+			(axios as unknown as Record<"get" | "post", typeof original>)[method] = original;
 		}
 		return headers;
 	}
 
 	it("sends the adapter User-Agent together with the request headers", async () => {
-		const headers = await capturedHeaders("ioBroker/7.2.5 ioBroker.tibberlink/7.4.3 (0123456789abcdef)");
-		assert.strictEqual(headers["User-Agent"], "ioBroker/7.2.5 ioBroker.tibberlink/7.4.3 (0123456789abcdef)");
+		const headers = await capturedHeaders("get", api => api.fetchHomes("token-123"), adapterUserAgent);
+		assert.strictEqual(headers["User-Agent"], adapterUserAgent);
 		assert.strictEqual(headers.Authorization, "Bearer token-123");
 	});
 
 	it("keeps the axios default when no User-Agent was set", async () => {
-		const headers = await capturedHeaders();
+		const headers = await capturedHeaders("get", api => api.fetchHomes("token-123"));
 		assert.strictEqual(headers["User-Agent"], undefined);
 		assert.strictEqual(headers.Authorization, "Bearer token-123");
+	});
+
+	it("sends the adapter User-Agent with the token exchange POST", async () => {
+		const headers = await capturedHeaders(
+			"post",
+			api => api.exchangeCode("client-id", "client-secret", "auth-code"),
+			adapterUserAgent,
+		);
+		assert.strictEqual(headers["User-Agent"], adapterUserAgent);
+		assert.strictEqual(headers["Content-Type"], "application/x-www-form-urlencoded");
+	});
+
+	it("keeps the axios default on token exchange when no User-Agent was set", async () => {
+		const headers = await capturedHeaders("post", api => api.exchangeCode("client-id", "client-secret", "auth-code"));
+		assert.strictEqual(headers["User-Agent"], undefined);
+		assert.strictEqual(headers["Content-Type"], "application/x-www-form-urlencoded");
+	});
+
+	it("sends the adapter User-Agent with the token refresh POST", async () => {
+		const headers = await capturedHeaders(
+			"post",
+			api => api.refreshTokens("client-id", "client-secret", "refresh-token"),
+			adapterUserAgent,
+		);
+		assert.strictEqual(headers["User-Agent"], adapterUserAgent);
+		assert.strictEqual(headers["Content-Type"], "application/x-www-form-urlencoded");
+	});
+
+	it("keeps the axios default on token refresh when no User-Agent was set", async () => {
+		const headers = await capturedHeaders(
+			"post",
+			api => api.refreshTokens("client-id", "client-secret", "refresh-token"),
+		);
+		assert.strictEqual(headers["User-Agent"], undefined);
+		assert.strictEqual(headers["Content-Type"], "application/x-www-form-urlencoded");
+	});
+
+	it("sends the adapter User-Agent with the devices and device GET requests", async () => {
+		const devices = await capturedHeaders("get", api => api.fetchDevices("token-123", "home-1"), adapterUserAgent);
+		assert.strictEqual(devices["User-Agent"], adapterUserAgent);
+		assert.strictEqual(devices.Authorization, "Bearer token-123");
+
+		const device = await capturedHeaders("get", api => api.fetchDevice("token-123", "home-1", "device-1"), adapterUserAgent);
+		assert.strictEqual(device["User-Agent"], adapterUserAgent);
+		assert.strictEqual(device.Authorization, "Bearer token-123");
+	});
+
+	it("keeps the axios default on devices and device GET requests when no User-Agent was set", async () => {
+		const devices = await capturedHeaders("get", api => api.fetchDevices("token-123", "home-1"));
+		assert.strictEqual(devices["User-Agent"], undefined);
+		assert.strictEqual(devices.Authorization, "Bearer token-123");
+
+		const device = await capturedHeaders("get", api => api.fetchDevice("token-123", "home-1", "device-1"));
+		assert.strictEqual(device["User-Agent"], undefined);
+		assert.strictEqual(device.Authorization, "Bearer token-123");
 	});
 });
