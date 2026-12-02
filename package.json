@@ -1,6 +1,6 @@
 {
   "name": "iobroker.tibberlink",
-  "version": "7.4.3",
+  "version": "7.4.4",
   "description": "links tibber API data to be used in ioBroker",
   "author": {
     "name": "Hombach",
@@ -26,7 +26,7 @@
   },
   "dependencies": {
     "@iobroker/adapter-core": "^3.4.3",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "cron": "^4.4.2",
     "date-fns": "^4.4.0",
     "tibber-api": "^6.0.0"
