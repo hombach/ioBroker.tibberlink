@@ -69,6 +69,8 @@ interface TibberDeviceDetail {
  */
 export class TibberDataAPI extends ProjectUtils {
 	private tokens: TokenSet | null = null;
+	/** User-Agent sent with every Data API request (empty = axios default). */
+	private userAgent = "";
 
 	/**
 	 * constructor
@@ -77,6 +79,25 @@ export class TibberDataAPI extends ProjectUtils {
 	 */
 	constructor(adapter: utils.AdapterInstance) {
 		super(adapter);
+	}
+
+	/**
+	 * Sets the User-Agent sent with every Data API request (same as for the GraphQL API and the live feed).
+	 *
+	 * @param userAgent - User-Agent built by `buildUserAgent()`.
+	 */
+	setUserAgent(userAgent: string): void {
+		this.userAgent = userAgent;
+	}
+
+	/**
+	 * Adds the User-Agent (if set) to the given request headers.
+	 *
+	 * @param headers - Request specific headers.
+	 * @returns The headers including the User-Agent.
+	 */
+	private withUserAgent(headers: Record<string, string>): Record<string, string> {
+		return this.userAgent ? { ...headers, "User-Agent": this.userAgent } : headers;
 	}
 
 	/**
@@ -233,7 +254,7 @@ export class TibberDataAPI extends ProjectUtils {
 			code_verifier: PKCE_VERIFIER,
 		});
 		const response = await axios.post<TokenResponse>(TOKEN_URL, body.toString(), {
-			headers: { "Content-Type": "application/x-www-form-urlencoded" },
+			headers: this.withUserAgent({ "Content-Type": "application/x-www-form-urlencoded" }),
 			timeout: 30_000,
 		});
 		return this.toTokenSet(response.data);
@@ -255,7 +276,7 @@ export class TibberDataAPI extends ProjectUtils {
 			client_secret: clientSecret,
 		});
 		const response = await axios.post<TokenResponse>(TOKEN_URL, body.toString(), {
-			headers: { "Content-Type": "application/x-www-form-urlencoded" },
+			headers: this.withUserAgent({ "Content-Type": "application/x-www-form-urlencoded" }),
 			timeout: 30_000,
 		});
 		return this.toTokenSet(response.data);
@@ -303,7 +324,7 @@ export class TibberDataAPI extends ProjectUtils {
 	 */
 	private async fetchHomes(accessToken: string): Promise<TibberHome[]> {
 		const response = await axios.get<TibberHome[] | { homes: TibberHome[] }>(`${DATA_API_BASE}/homes`, {
-			headers: { Authorization: `Bearer ${accessToken}` },
+			headers: this.withUserAgent({ Authorization: `Bearer ${accessToken}` }),
 			timeout: 30_000,
 		});
 		const r = response.data;
@@ -324,7 +345,7 @@ export class TibberDataAPI extends ProjectUtils {
 	 */
 	private async fetchDevices(accessToken: string, homeId: string): Promise<TibberDevice[]> {
 		const response = await axios.get<TibberDevice[] | { devices: TibberDevice[] }>(`${DATA_API_BASE}/homes/${homeId}/devices`, {
-			headers: { Authorization: `Bearer ${accessToken}` },
+			headers: this.withUserAgent({ Authorization: `Bearer ${accessToken}` }),
 			timeout: 30_000,
 		});
 		const r = response.data;
@@ -345,7 +366,7 @@ export class TibberDataAPI extends ProjectUtils {
 	 */
 	private async fetchDevice(accessToken: string, homeId: string, deviceId: string): Promise<TibberDeviceDetail> {
 		const response = await axios.get<TibberDeviceDetail>(`${DATA_API_BASE}/homes/${homeId}/devices/${deviceId}`, {
-			headers: { Authorization: `Bearer ${accessToken}` },
+			headers: this.withUserAgent({ Authorization: `Bearer ${accessToken}` }),
 			timeout: 30_000,
 		});
 		return response.data;

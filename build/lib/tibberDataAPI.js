@@ -17,8 +17,15 @@ exports.PKCE_CHALLENGE = "Oey1jcnhbUa_fxI9A2NtdVrIk-QxD-9ARobHcVpOj7A";
 exports.DATA_API_SCOPES = "openid offline_access data-api-homes-read data-api-vehicles-read data-api-chargers-read";
 class TibberDataAPI extends projectUtils_js_1.ProjectUtils {
     tokens = null;
+    userAgent = "";
     constructor(adapter) {
         super(adapter);
+    }
+    setUserAgent(userAgent) {
+        this.userAgent = userAgent;
+    }
+    withUserAgent(headers) {
+        return this.userAgent ? { ...headers, "User-Agent": this.userAgent } : headers;
     }
     static buildAuthUrl(clientId) {
         const params = new URLSearchParams({
@@ -128,7 +135,7 @@ class TibberDataAPI extends projectUtils_js_1.ProjectUtils {
             code_verifier: exports.PKCE_VERIFIER,
         });
         const response = await axios_1.default.post(TOKEN_URL, body.toString(), {
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            headers: this.withUserAgent({ "Content-Type": "application/x-www-form-urlencoded" }),
             timeout: 30_000,
         });
         return this.toTokenSet(response.data);
@@ -141,7 +148,7 @@ class TibberDataAPI extends projectUtils_js_1.ProjectUtils {
             client_secret: clientSecret,
         });
         const response = await axios_1.default.post(TOKEN_URL, body.toString(), {
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            headers: this.withUserAgent({ "Content-Type": "application/x-www-form-urlencoded" }),
             timeout: 30_000,
         });
         return this.toTokenSet(response.data);
@@ -166,7 +173,7 @@ class TibberDataAPI extends projectUtils_js_1.ProjectUtils {
     }
     async fetchHomes(accessToken) {
         const response = await axios_1.default.get(`${DATA_API_BASE}/homes`, {
-            headers: { Authorization: `Bearer ${accessToken}` },
+            headers: this.withUserAgent({ Authorization: `Bearer ${accessToken}` }),
             timeout: 30_000,
         });
         const r = response.data;
@@ -178,7 +185,7 @@ class TibberDataAPI extends projectUtils_js_1.ProjectUtils {
     }
     async fetchDevices(accessToken, homeId) {
         const response = await axios_1.default.get(`${DATA_API_BASE}/homes/${homeId}/devices`, {
-            headers: { Authorization: `Bearer ${accessToken}` },
+            headers: this.withUserAgent({ Authorization: `Bearer ${accessToken}` }),
             timeout: 30_000,
         });
         const r = response.data;
@@ -190,7 +197,7 @@ class TibberDataAPI extends projectUtils_js_1.ProjectUtils {
     }
     async fetchDevice(accessToken, homeId, deviceId) {
         const response = await axios_1.default.get(`${DATA_API_BASE}/homes/${homeId}/devices/${deviceId}`, {
-            headers: { Authorization: `Bearer ${accessToken}` },
+            headers: this.withUserAgent({ Authorization: `Bearer ${accessToken}` }),
             timeout: 30_000,
         });
         return response.data;

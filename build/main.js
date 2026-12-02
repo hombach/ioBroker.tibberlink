@@ -93,8 +93,8 @@ class Tibberlink extends utils.Adapter {
                 this.log.warn(`Error in setup of local Pulse data poll: ${error}`);
             }
         }
+        this.userAgent = (0, projectUtils_js_1.buildUserAgent)(this.version, this.getControllerVersion(), await this.getInstallationId());
         if (this.config.TibberAPIToken) {
-            this.userAgent = (0, projectUtils_js_1.buildUserAgent)(this.version, this.getControllerVersion(), await this.getInstallationId());
             const tibberConfigAPI = {
                 active: true,
                 apiEndpoint: {
@@ -398,6 +398,7 @@ class Tibberlink extends utils.Adapter {
             }
         }
         if (this.config.TibberClientId && this.config.TibberClientSecret) {
+            this.tibberDataAPI.setUserAgent(this.userAgent);
             const initialized = await this.tibberDataAPI.initialize();
             if (initialized) {
                 void this.tibberDataAPI.updateVehicleData();

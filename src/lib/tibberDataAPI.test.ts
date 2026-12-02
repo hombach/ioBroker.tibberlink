@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import { AxiosError, AxiosHeaders } from "axios";
+import axios, { AxiosError, AxiosHeaders } from "axios";
 import { createMockAdapter, drainMicrotasks } from "./testHelpers.test.ts";
 import { TibberDataAPI } from "./tibberDataAPI.ts";
 
@@ -142,5 +142,41 @@ describe("TibberDataAPI – describeError (#940)", () => {
 
 	it("uses the plain message for a non-axios Error", () => {
 		assert.strictEqual(describe_(new Error("boom")), "boom");
+	});
+});
+
+describe("TibberDataAPI – User-Agent", () => {
+	type HomesFetcher = { fetchHomes(token: string): Promise<unknown> };
+
+	async function capturedHeaders(userAgent?: string): Promise<Record<string, string>> {
+		const { adapter } = createMockAdapter();
+		const api = new TibberDataAPI(adapter);
+		if (userAgent !== undefined) {
+			api.setUserAgent(userAgent);
+		}
+		let headers: Record<string, string> = {};
+		const original = axios.get;
+		(axios as unknown as { get: (url: string, cfg: { headers: Record<string, string> }) => Promise<unknown> }).get = (_url, cfg) => {
+			headers = cfg.headers;
+			return Promise.resolve({ data: [] });
+		};
+		try {
+			await (api as unknown as HomesFetcher).fetchHomes("token-123");
+		} finally {
+			(axios as unknown as { get: typeof original }).get = original;
+		}
+		return headers;
+	}
+
+	it("sends the adapter User-Agent together with the request headers", async () => {
+		const headers = await capturedHeaders("ioBroker/7.2.5 ioBroker.tibberlink/7.4.3 (0123456789abcdef)");
+		assert.strictEqual(headers["User-Agent"], "ioBroker/7.2.5 ioBroker.tibberlink/7.4.3 (0123456789abcdef)");
+		assert.strictEqual(headers.Authorization, "Bearer token-123");
+	});
+
+	it("keeps the axios default when no User-Agent was set", async () => {
+		const headers = await capturedHeaders();
+		assert.strictEqual(headers["User-Agent"], undefined);
+		assert.strictEqual(headers.Authorization, "Bearer token-123");
 	});
 });
