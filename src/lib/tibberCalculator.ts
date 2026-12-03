@@ -1112,7 +1112,7 @@ export class TibberCalculator extends ProjectUtils {
 				void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.OutputJSON`, JSON.stringify(jsonOutput, null, 2), true);
 				//#endregion
 			}
-			this.setChannelOutStates(channel, valueToSet);
+			await this.setChannelOutStates(channel, valueToSet);
 		} catch (error) {
 			this.adapter.log.warn(
 				this.generateErrorMessage(error, `execute calculator for ${getCalcTypeDescription(channelConfig.chType)} in channel ${channel}`),
@@ -1220,7 +1220,7 @@ export class TibberCalculator extends ProjectUtils {
 				void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.OutputJSON`, JSON.stringify(jsonOutput, null, 2), true);
 				//#endregion
 			}
-			this.setChannelOutStates(channel, valueToSet);
+			await this.setChannelOutStates(channel, valueToSet);
 		} catch (error) {
 			this.adapter.log.warn(
 				this.generateErrorMessage(error, `execute calculator for ${getCalcTypeDescription(channelConfig.chType)} in channel ${channel}`),
@@ -1364,7 +1364,7 @@ export class TibberCalculator extends ProjectUtils {
 				);
 				//#endregion
 			}
-			this.setChannelOutStates(channel, valueToSet);
+			await this.setChannelOutStates(channel, valueToSet);
 		} catch (error) {
 			this.adapter.log.warn(
 				this.generateErrorMessage(error, `execute calculator for ${getCalcTypeDescription(channelConfig.chType)} in channel ${channel}`),
@@ -1608,7 +1608,7 @@ export class TibberCalculator extends ProjectUtils {
 				return cheapAverage * efficiencyLoss;
 			}
 
-			this.setChannelOutStates(channel, valueToSet, valueToSet2);
+			await this.setChannelOutStates(channel, valueToSet, valueToSet2);
 		} catch (error) {
 			this.adapter.log.warn(
 				this.generateErrorMessage(error, `execute calculator for ${getCalcTypeDescription(channelConfig.chType)} in channel ${channel}`),
@@ -1695,7 +1695,7 @@ export class TibberCalculator extends ProjectUtils {
 				void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.OutputJSON`, JSON.stringify(jsonOutput, null, 2), true);
 				//#endregion
 			}
-			this.setChannelOutStates(channel, valueToSet);
+			await this.setChannelOutStates(channel, valueToSet);
 		} catch (error) {
 			this.adapter.log.warn(
 				this.generateErrorMessage(error, `execute calculator for ${getCalcTypeDescription(channelConfig.chType)} in channel ${channel}`),
@@ -1707,11 +1707,12 @@ export class TibberCalculator extends ProjectUtils {
 	 * Sets the output state(s) for a specific calculator channel.
 	 *
 	 * Depending on the configuration of the channel, the function sets either a custom target state or a default state for the specified channel.
-	 * Optionally, a second value can also be set.
+	 * Optionally, a second value can also be set. A state is only written if its value changes or the last write was not confirmed (see {@link writeIfChanged}).
 	 *
 	 * @param channel - The index of the channel in the configuration list (`CalculatorList`).
 	 * @param valueToSet - The primary value to set for the channel's output state.
 	 * @param valueToSet2 - An optional secondary value to set for the channel's second output state. Defaults to `EMPTY`.
+	 * @returns Resolves when the state(s) have been written or skipped.
 	 *
 	 * ### Function Behavior:
 	 * - If a custom `chTargetState` is defined for the channel (length > 10 and does not start with "choose your state to drive"),
@@ -1720,32 +1721,49 @@ export class TibberCalculator extends ProjectUtils {
 	 * - Logs debug information about the state being set, including the channel type and the value.
 	 * - If `valueToSet2` is not `EMPTY`, the function repeats the process for a secondary target state.
 	 */
-	private setChannelOutStates(channel: number, valueToSet: string, valueToSet2 = `EMPTY`): void {
-		let sOutState = ``;
+	private async setChannelOutStates(channel: number, valueToSet: string, valueToSet2 = `EMPTY`): Promise<void> {
 		const channelConfig = this.adapter.config.CalculatorList[channel];
-		if (channelConfig?.chTargetState?.length > 10 && !channelConfig.chTargetState.startsWith("choose your state to drive")) {
-			sOutState = channelConfig.chTargetState;
-			void this.adapter.setForeignStateAsync(sOutState, convertValue(valueToSet));
-		} else {
-			sOutState = `Homes.${channelConfig.chHomeID}.Calculations.${channel}.Output`;
-			void this.adapter.setState(sOutState, convertValue(valueToSet), true);
-		}
-		this.adapter.log.debug(
-			`[tibberCalculator]: channel ${channel} - ${getCalcTypeDescription(channelConfig.chType)}; setting state: ${sOutState} to ${valueToSet}`,
-		);
+		const isCustom = (target: string | undefined): boolean => (target?.length ?? 0) > 10 && !target!.startsWith("choose your state to drive");
+
+		const foreign = isCustom(channelConfig?.chTargetState);
+		const sOutState = foreign ? channelConfig.chTargetState : `Homes.${channelConfig.chHomeID}.Calculations.${channel}.Output`;
+		await this.writeIfChanged(channel, sOutState, convertValue(valueToSet), foreign);
+
 		if (valueToSet2 != `EMPTY`) {
-			sOutState = ``; // reinit for output 2
-			if (channelConfig?.chTargetState2?.length > 10 && !channelConfig.chTargetState2.startsWith("choose your state to drive")) {
-				sOutState = channelConfig.chTargetState2;
-				void this.adapter.setForeignStateAsync(sOutState, convertValue(valueToSet2));
-			} else {
-				sOutState = `Homes.${channelConfig.chHomeID}.Calculations.${channel}.Output2`;
-				void this.adapter.setState(sOutState, convertValue(valueToSet2), true);
-			}
-			this.adapter.log.debug(
-				`[tibberCalculator]: channel ${channel} - ${getCalcTypeDescription(channelConfig.chType)}; setting state 2: ${sOutState} to ${valueToSet2}`,
-			);
+			const foreign2 = isCustom(channelConfig?.chTargetState2);
+			const sOutState2 = foreign2 ? channelConfig.chTargetState2 : `Homes.${channelConfig.chHomeID}.Calculations.${channel}.Output2`;
+			await this.writeIfChanged(channel, sOutState2, convertValue(valueToSet2), foreign2);
 		}
+	}
+
+	/**
+	 * Writes a calculator output only if it changes. The calculator runs every 15 minutes; re-writing an
+	 * unchanged value sends the same command to the target device every time. A value is still written
+	 * again if the last write was not confirmed (`ack` false), so a device that missed a command or was
+	 * switched by hand (different value) is corrected as before.
+	 *
+	 * @param channel - Index of the channel in `CalculatorList` (for the debug log).
+	 * @param id - State ID (own state relative to the adapter namespace, or a foreign full ID).
+	 * @param value - Converted value to write.
+	 * @param foreign - true for a user-defined target state of another adapter, false for the own Output state.
+	 * @returns Resolves when the state has been written or skipped.
+	 */
+	private async writeIfChanged(channel: number, id: string, value: boolean | number | string, foreign: boolean): Promise<void> {
+		try {
+			const current = foreign ? await this.adapter.getForeignStateAsync(id) : await this.adapter.getStateAsync(id);
+			if (current && current.ack && current.val === value) {
+				this.adapter.log.debug(`[tibberCalculator]: channel ${channel} - state ${id} already ${String(value)}, not written again`);
+				return;
+			}
+		} catch {
+			// unknown current value - write as before
+		}
+		if (foreign) {
+			await this.adapter.setForeignStateAsync(id, value);
+		} else {
+			await this.adapter.setState(id, value, true);
+		}
+		this.adapter.log.debug(`[tibberCalculator]: channel ${channel} - setting state: ${id} to ${String(value)}`);
 	}
 
 	/**
