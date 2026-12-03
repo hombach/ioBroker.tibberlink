@@ -347,7 +347,7 @@ export class TibberAPICaller extends ProjectUtils {
 				await this.deleteSurplusPriceStates(homeId, `PricesToday`, pricesToday.length);
 				void this.checkAndSetValue(
 					`Homes.${homeId}.PricesToday.jsonBYpriceASC`,
-					JSON.stringify(pricesToday.sort((a, b) => (a.total ?? 0) - (b.total ?? 0))),
+					JSON.stringify([...pricesToday].sort((a, b) => (a.total ?? 0) - (b.total ?? 0))), // copy - the date check below uses pricesToday[2]
 					`prices sorted by cost ascending as json`,
 				);
 				// verify if data is for this day
@@ -446,7 +446,7 @@ export class TibberAPICaller extends ProjectUtils {
 					this.fetchPriceMinimum(homeId, `PricesTomorrow.minimum`, pricesTomorrow);
 					void this.checkAndSetValue(
 						`Homes.${homeId}.PricesTomorrow.jsonBYpriceASC`,
-						JSON.stringify(pricesTomorrow.sort((a, b) => (a.total ?? 0) - (b.total ?? 0))),
+						JSON.stringify([...pricesTomorrow].sort((a, b) => (a.total ?? 0) - (b.total ?? 0))), // copy - the date check below uses pricesTomorrow[2]
 						`prices sorted by cost ascending as json`,
 					);
 					exDate = new Date(pricesTomorrow[2].startsAt ?? ``);

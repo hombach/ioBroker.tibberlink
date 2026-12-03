@@ -210,7 +210,7 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
                     await this.fetchPrice(homeId, `PricesToday.${i}`, pricesToday[i]);
                 }
                 await this.deleteSurplusPriceStates(homeId, `PricesToday`, pricesToday.length);
-                void this.checkAndSetValue(`Homes.${homeId}.PricesToday.jsonBYpriceASC`, JSON.stringify(pricesToday.sort((a, b) => (a.total ?? 0) - (b.total ?? 0))), `prices sorted by cost ascending as json`);
+                void this.checkAndSetValue(`Homes.${homeId}.PricesToday.jsonBYpriceASC`, JSON.stringify([...pricesToday].sort((a, b) => (a.total ?? 0) - (b.total ?? 0))), `prices sorted by cost ascending as json`);
                 if (pricesToday[2]?.startsAt) {
                     const newDate = new Date(pricesToday[2].startsAt);
                     if (newDate >= today) {
@@ -283,7 +283,7 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
                     this.fetchPriceAverage(homeId, `PricesTomorrow.average`, pricesTomorrow);
                     this.fetchPriceMaximum(homeId, `PricesTomorrow.maximum`, pricesTomorrow);
                     this.fetchPriceMinimum(homeId, `PricesTomorrow.minimum`, pricesTomorrow);
-                    void this.checkAndSetValue(`Homes.${homeId}.PricesTomorrow.jsonBYpriceASC`, JSON.stringify(pricesTomorrow.sort((a, b) => (a.total ?? 0) - (b.total ?? 0))), `prices sorted by cost ascending as json`);
+                    void this.checkAndSetValue(`Homes.${homeId}.PricesTomorrow.jsonBYpriceASC`, JSON.stringify([...pricesTomorrow].sort((a, b) => (a.total ?? 0) - (b.total ?? 0))), `prices sorted by cost ascending as json`);
                     exDate = new Date(pricesTomorrow[2].startsAt ?? ``);
                     if (exDate && exDate >= morgen) {
                         return true;
