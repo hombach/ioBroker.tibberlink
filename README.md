@@ -84,6 +84,7 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 - (HombachC) reviewed and trimmed user documentation to match current adapter behavior
 - (HombachC) tests: official FlexCharts templates only use supported placeholders and render to a valid chart option
 - (Schimi1983) calculator: output states are only written when the value changes (or the last command was not confirmed) instead of every 15 minutes - devices no longer get the same command again and again; the new option "Resend outputs on every run" keeps the old behaviour (#1008)
+- (Schimi1983) fixed FlexCharts error "Cannot read properties of null (reading 'filter')" on adapter start with active calculator channels
 
 ### 7.4.5 (2026-12-04)
 

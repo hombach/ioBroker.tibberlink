@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.TibberCharts = void 0;
+exports.parseCalculationOutput = parseCalculationOutput;
 const date_fns_1 = require("date-fns");
 const projectUtils_js_1 = require("./projectUtils.js");
 class TibberCharts extends projectUtils_js_1.ProjectUtils {
@@ -57,11 +58,12 @@ class TibberCharts extends projectUtils_js_1.ProjectUtils {
                         projectUtils_js_1.enCalcType.SmartBatteryBuffer,
                         projectUtils_js_1.enCalcType.SmartBatteryBufferLTF,
                     ];
-                    const filteredCalcChannels = this.adapter.config.CalculatorList.filter(entry => entry.chActive && entry.chHomeID === homeID && allowedTypes.includes(entry.chType)).map(entry => ({
+                    const filteredCalcChannels = this.adapter.config.CalculatorList.map((entry, index) => ({
                         ...entry,
+                        chChannelID: String(index),
                         markAreaY1: 0.15,
                         markAreaY2: 0.16,
-                    }));
+                    })).filter(entry => entry.chActive && entry.chHomeID === homeID && allowedTypes.includes(entry.chType));
                     let calcChannelsData = "";
                     const maxVisibleY = Math.max(...mergedPrices.map(item => item.total ?? 0));
                     const maxMarkAreaY = maxVisibleY * 0.95;
@@ -76,7 +78,7 @@ class TibberCharts extends projectUtils_js_1.ProjectUtils {
                             entry.markAreaY1 = (maxMarkAreaY / filteredCalcChannels.length) * (filteredCalcChannels.length + 1 - entryCount);
                             entry.markAreaY2 = (maxMarkAreaY / filteredCalcChannels.length) * (filteredCalcChannels.length + 1.35 - entryCount);
                             this.adapter.log.debug(`[tibberCharts]: found channel ${entry.chName} to draw FlexCharts`);
-                            const jsonOutput = JSON.parse(await this.getStateValue(`Homes.${homeID}.Calculations.${entry.chChannelID}.OutputJSON`));
+                            const jsonOutput = parseCalculationOutput(await this.getStateValue(`Homes.${homeID}.Calculations.${entry.chChannelID}.OutputJSON`));
                             const filteredData = jsonOutput.filter(entry => entry.output);
                             const markAreaItemStylePart = entry.chGraphColor ? `, itemStyle: { color: "${entry.chGraphColor}" }` : "";
                             let startIndex = 0;
@@ -104,7 +106,7 @@ class TibberCharts extends projectUtils_js_1.ProjectUtils {
                             }
                             if (entry.chType === projectUtils_js_1.enCalcType.SmartBatteryBuffer || entry.chType === projectUtils_js_1.enCalcType.SmartBatteryBufferLTF) {
                                 this.adapter.log.debug(`[tibberCharts]: channel ${entry.chName} is of type SmartBatteryBuffer, additional handling may be required`);
-                                const jsonOutput2 = JSON.parse(await this.getStateValue(`Homes.${homeID}.Calculations.${entry.chChannelID}.OutputJSON2`));
+                                const jsonOutput2 = parseCalculationOutput(await this.getStateValue(`Homes.${homeID}.Calculations.${entry.chChannelID}.OutputJSON2`));
                                 const filteredData2 = jsonOutput2.filter((entry) => entry.output);
                                 const markAreaItemStylePart2 = entry.chGraphColor2 ? `, itemStyle: { color: "${entry.chGraphColor2}" }` : "";
                                 let startIndex2 = 0;
@@ -139,4 +141,16 @@ class TibberCharts extends projectUtils_js_1.ProjectUtils {
     }
 }
 exports.TibberCharts = TibberCharts;
+function parseCalculationOutput(value) {
+    if (typeof value !== "string" || value.trim() === "") {
+        return [];
+    }
+    try {
+        const parsed = JSON.parse(value);
+        return Array.isArray(parsed) ? parsed : [];
+    }
+    catch {
+        return [];
+    }
+}
 //# sourceMappingURL=tibberCharts.js.map

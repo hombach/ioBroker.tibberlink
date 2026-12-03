@@ -7,7 +7,7 @@ import { enCalcType, ProjectUtils, type IHomeInfo } from "./projectUtils.js";
 // https://github.com/MyHomeMyData/ioBroker.flexcharts
 
 //WiP
-interface ICalculationOutput {
+export interface ICalculationOutput {
 	hour: number;
 	startsAt: string;
 	total: number;
@@ -104,13 +104,15 @@ export class TibberCharts extends ProjectUtils {
 						enCalcType.SmartBatteryBuffer,
 						enCalcType.SmartBatteryBufferLTF,
 					]; // list of supported channel types
-					const filteredCalcChannels = this.adapter.config.CalculatorList.filter(
-						entry => entry.chActive && entry.chHomeID === homeID && allowedTypes.includes(entry.chType),
-					).map(entry => ({
+					// The channel number is taken from the position in CalculatorList here: chChannelID is only set by the
+					// first calculator run, which runs in parallel on adapter start - without it the chart read
+					// "Calculations.undefined.OutputJSON" and failed with "Cannot read properties of null".
+					const filteredCalcChannels = this.adapter.config.CalculatorList.map((entry, index) => ({
 						...entry, // all existing fields
+						chChannelID: String(index),
 						markAreaY1: 0.15, // new field for output 1
 						markAreaY2: 0.16, // new field for output 2
-					}));
+					})).filter(entry => entry.chActive && entry.chHomeID === homeID && allowedTypes.includes(entry.chType));
 
 					let calcChannelsData = "";
 					// WiP const maxVisibleY = Math.max(...mergedPrices.map(item => item.total)); // highest price in chart
@@ -132,9 +134,7 @@ export class TibberCharts extends ProjectUtils {
 							// WiP
 							this.adapter.log.debug(`[tibberCharts]: found channel ${entry.chName} to draw FlexCharts`);
 							// WiP const jsonOutput = JSON.parse(await this.getStateValue(`Homes.${homeID}.Calculations.${entry.chChannelID}.OutputJSON`));
-							const jsonOutput: ICalculationOutput[] = JSON.parse(
-								await this.getStateValue(`Homes.${homeID}.Calculations.${entry.chChannelID}.OutputJSON`),
-							);
+							const jsonOutput = parseCalculationOutput(await this.getStateValue(`Homes.${homeID}.Calculations.${entry.chChannelID}.OutputJSON`));
 							// WiP const filteredData = jsonOutput.filter(entry => entry.output); // only output = true
 							const filteredData = jsonOutput.filter(entry => entry.output); // only output = true
 							const markAreaItemStylePart = entry.chGraphColor ? `, itemStyle: { color: "${entry.chGraphColor}" }` : "";
@@ -168,7 +168,7 @@ export class TibberCharts extends ProjectUtils {
 								this.adapter.log.debug(
 									`[tibberCharts]: channel ${entry.chName} is of type SmartBatteryBuffer, additional handling may be required`,
 								);
-								const jsonOutput2: ICalculationOutput[] = JSON.parse(
+								const jsonOutput2 = parseCalculationOutput(
 									await this.getStateValue(`Homes.${homeID}.Calculations.${entry.chChannelID}.OutputJSON2`),
 								);
 								const filteredData2 = jsonOutput2.filter((entry: { output: boolean }) => entry.output);
@@ -209,5 +209,24 @@ export class TibberCharts extends ProjectUtils {
 		} catch (error: unknown) {
 			this.adapter.log.error(this.generateErrorMessage(error, `generate FlexChart JSON `));
 		}
+	}
+}
+
+/**
+ * Parses a calculator OutputJSON state value. A missing (null), empty or invalid value results in an empty
+ * list, e.g. before the first calculator run of a new channel.
+ *
+ * @param value - Raw state value (JSON string or null).
+ * @returns The calculation output entries, or an empty array.
+ */
+export function parseCalculationOutput(value: unknown): ICalculationOutput[] {
+	if (typeof value !== "string" || value.trim() === "") {
+		return [];
+	}
+	try {
+		const parsed: unknown = JSON.parse(value);
+		return Array.isArray(parsed) ? (parsed as ICalculationOutput[]) : [];
+	} catch {
+		return [];
 	}
 }
