@@ -87,6 +87,21 @@ export function createMockAdapter(config: Record<string, unknown> = {}): {
 			store.objects[id] = { ...(store.objects[id] ?? {}), ...obj };
 			return Promise.resolve();
 		},
+		getObjectViewAsync: (
+			_design: string,
+			type: string,
+			params: { startkey: string; endkey: string },
+		): Promise<{ rows: { id: string; value: unknown }[] }> => {
+			const ns = "tibberlink.0.";
+			const rows = Object.entries(store.objects)
+				.filter(([id, obj]) => {
+					const full = `${ns}${id}`;
+					const objType = (obj as { type?: string })?.type ?? "state";
+					return objType === type && full >= params.startkey && full <= params.endkey;
+				})
+				.map(([id, obj]) => ({ id: `${ns}${id}`, value: obj }));
+			return Promise.resolve({ rows });
+		},
 		delObjectAsync: (id: string, options?: { recursive?: boolean }): Promise<void> => {
 			delete store.objects[id];
 			delete store.states[id];

@@ -1704,6 +1704,42 @@ export class TibberCalculator extends ProjectUtils {
 	}
 
 	/**
+	 * Deletes the states of calculator channels that no longer exist in the instance settings: channels whose
+	 * number is beyond the end of `CalculatorList`, or that now belong to another home. Without this, removed
+	 * channels stayed in the object tree forever.
+	 *
+	 * @param homeIds - IDs of all homes of this instance.
+	 * @returns Resolves when all obsolete channels have been deleted.
+	 */
+	async deleteRemovedChannels(homeIds: string[]): Promise<void> {
+		const list = this.adapter.config.CalculatorList ?? [];
+		for (const homeId of homeIds) {
+			const prefix = `${this.adapter.namespace}.Homes.${homeId}.Calculations.`;
+			const channels = new Set<number>();
+			try {
+				for (const type of ["channel", "state"] as const) {
+					const view = await this.adapter.getObjectViewAsync("system", type, { startkey: prefix, endkey: `${prefix}\u9999` });
+					for (const row of view?.rows ?? []) {
+						const index = Number(row.id.slice(prefix.length).split(".")[0]);
+						if (Number.isInteger(index) && index >= 0) {
+							channels.add(index);
+						}
+					}
+				}
+				for (const index of channels) {
+					if (index < list.length && list[index]?.chHomeID === homeId) {
+						continue;
+					}
+					await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${index}`, { recursive: true });
+					this.adapter.log.info(`[tibberCalculator]: removed states of calculator channel ${index} (no longer configured for this home)`);
+				}
+			} catch (error: unknown) {
+				this.adapter.log.warn(this.generateErrorMessage(error, `removal of deleted calculator channels`));
+			}
+		}
+	}
+
+	/**
 	 * Sets the output state(s) for a specific calculator channel.
 	 *
 	 * Depending on the configuration of the channel, the function sets either a custom target state or a default state for the specified channel.

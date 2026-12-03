@@ -226,6 +226,7 @@ class Tibberlink extends utils.Adapter {
 			// Init load data and calculator for all homes
 			if (this.homeInfoList.length > 0) {
 				const tibberCalculator = new TibberCalculator(this);
+				await tibberCalculator.deleteRemovedChannels(this.homeInfoList.map(home => home.ID));
 				// Set up calculation channel states if configured
 				if (this.config.UseCalculator) {
 					try {

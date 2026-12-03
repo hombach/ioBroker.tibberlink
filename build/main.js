@@ -190,6 +190,7 @@ class Tibberlink extends utils.Adapter {
             }
             if (this.homeInfoList.length > 0) {
                 const tibberCalculator = new tibberCalculator_js_1.TibberCalculator(this);
+                await tibberCalculator.deleteRemovedChannels(this.homeInfoList.map(home => home.ID));
                 if (this.config.UseCalculator) {
                     try {
                         this.log.info(`Setting up calculator states for ${this.config.CalculatorList.length} channels`);
