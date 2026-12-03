@@ -17,6 +17,15 @@ This adapter facilitates the connection of data from your Tibber account's API t
 If you're not currently a Tibber user, I would greatly appreciate it if you could use my referral link: [Tibber Referral Link](https://invite.tibber.com/mu8c82n5).
 
 ## Changelog - OLD CHANGES
+## 7.3.3 (2026-11-04)
+
+- (HombachC) upgraded tibber-api to 6.0.0 - API query errors are now rejected and handled, imports switched to the tibber-api package root
+- (HombachC) fixed endless live feed reconnect loop on an invalid / rejected Tibber API token - reconnects now stop with a single error log until the adapter is restarted
+- (HombachC) fix stale price index states after DST change days (92/100 quarter hours)
+- (HombachC) ignore price slots without total price in minimum/maximum/average calculation
+- (HombachC) updated dependencies
+- (HombachC) fixed adapter checker warnings
+
 ## 7.3.2 (2026-09-27)
 
 - (HombachC) fixed local Pulse uptime not being converted on Bridge firmware ≥1794: the renamed `node_uptime` field (now in ms) is again shown as a human-readable duration, same as the former `node_uptime_ms` (#947)

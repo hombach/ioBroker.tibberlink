@@ -619,7 +619,7 @@ export class TibberLocal extends ProjectUtils {
 	 * Removes states below `LocalPulse.<pulse>.PulseInfo` that the Bridge no longer updates and then
 	 * prunes any container that became empty. This clears orphans left behind when a Bridge firmware
 	 * update restructured the metrics JSON (`node_status`/`hub_attachments` → `node`/`ir`/`hub`, #947):
-	 * with metrics polled at least once per minute, anything untouched for more than 14 days is stale.
+	 * with metrics polled at least once every 5 minutes, anything untouched for more than 14 days is stale.
 	 *
 	 * @param pulse - Index of the Pulse entry in PulseList config.
 	 */
