@@ -235,8 +235,14 @@ export function hashInstallationId(systemUuid?: string): string | undefined {
  * ║  (tibberlink, go-e-charger, chargemaster, goodwe-pv, teslafi, …).                              ║
  * ║  Everything ABOVE this banner is adapter-specific and must NOT be copied.                      ║
  * ║  When you change anything below, bump the date and propagate the block to the other adapters.  ║
- * ║  Last changed: 2026-08-09                                                                      ║
+ * ║  Last changed: 2026-12-03                                                                      ║
  * ═══════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/** How long object IDs are remembered as existing before they are checked again (self-healing if a user deletes one). */
+export const KNOWN_OBJECTS_TTL_MS = 3_600_000;
+
+/** Object IDs known to exist, shared by all helpers of one adapter instance. */
+const knownObjects = new WeakMap<utils.AdapterInstance, { ids: Set<string>; since: number }>();
 
 /**
  * ProjectUtils
@@ -251,6 +257,60 @@ export class ProjectUtils {
 	 */
 	constructor(adapter: utils.AdapterInstance) {
 		this.adapter = adapter;
+	}
+
+	/**
+	 * Returns the set of object IDs known to exist. The set is shared by all ProjectUtils helpers of the
+	 * adapter instance and is reset every {@link KNOWN_OBJECTS_TTL_MS}, so an object deleted by the user
+	 * is created again at the latest after that time.
+	 *
+	 * @returns The shared set of relative object IDs.
+	 */
+	protected knownObjectIds(): Set<string> {
+		let entry = knownObjects.get(this.adapter);
+		if (!entry || Date.now() - entry.since > KNOWN_OBJECTS_TTL_MS) {
+			entry = { ids: new Set<string>(), since: Date.now() };
+			knownObjects.set(this.adapter, entry);
+		}
+		return entry.ids;
+	}
+
+	/**
+	 * Creates an object if it does not exist yet (or merges it in forceMode). Each checkAndSet* call did a
+	 * setObjectNotExistsAsync - that is an object DB read on every single state write. Objects created or
+	 * found once are remembered, so following writes of the same state skip the object DB.
+	 *
+	 * @param id - Relative object ID.
+	 * @param obj - Object to create.
+	 * @param forceMode - true: always merge the object (extendObject), e.g. to update roles on start.
+	 * @returns Resolves when the object exists.
+	 */
+	protected async ensureObject(id: string, obj: ioBroker.SettableObject, forceMode = false): Promise<void> {
+		const ids = this.knownObjectIds();
+		if (forceMode) {
+			await this.adapter.extendObject(id, obj);
+		} else if (!ids.has(id)) {
+			await this.adapter.setObjectNotExistsAsync(id, obj);
+		}
+		ids.add(id);
+	}
+
+	/**
+	 * Deletes an object (optionally with all children) and forgets it in the cache of known objects, so it is
+	 * created again on the next write. Always use this instead of adapter.delObjectAsync().
+	 *
+	 * @param id - Relative object ID.
+	 * @param options - Delete options, e.g. `{ recursive: true }`.
+	 * @returns Resolves when the object is deleted.
+	 */
+	protected async deleteObject(id: string, options?: ioBroker.DelObjectOptions): Promise<void> {
+		const ids = this.knownObjectIds();
+		for (const known of [...ids]) {
+			if (known === id || known.startsWith(`${id}.`)) {
+				ids.delete(known);
+			}
+		}
+		await this.adapter.delObjectAsync(id, options);
 	}
 
 	/**
@@ -311,11 +371,16 @@ export class ProjectUtils {
 	 * @returns A Promise that resolves with true if the state exists, otherwise resolves with false.
 	 */
 	private async verifyStateAvailable(stateName: string): Promise<boolean> {
+		const ids = this.knownObjectIds();
+		if (ids.has(stateName)) {
+			return true;
+		}
 		const stateObject = await this.adapter.getObjectAsync(stateName); // Check state existence
 		if (!stateObject) {
 			this.adapter.log.debug(`[verifyStateAvailable](${stateName}): State does not exist.`);
 			return false;
 		}
+		ids.add(stateName);
 		return true;
 	}
 
@@ -416,9 +481,7 @@ export class ProjectUtils {
 			};
 			// forceMode uses extendObject (merge) instead of setObject, so user customizations
 			// (e.g. history/logging settings) on the state are preserved across restarts (see #927 / S5054).
-			await (forceMode
-				? this.adapter.extendObject(stateName, { type: "state", common: commonObj, native: {} })
-				: this.adapter.setObjectNotExistsAsync(stateName, { type: "state", common: commonObj, native: {} }));
+			await this.ensureObject(stateName, { type: "state", common: commonObj, native: {} }, forceMode);
 
 			if (!dontUpdate || !(await this.adapter.getStateAsync(stateName))) {
 				await this.adapter.setState(stateName, { val: value, ack: true });
@@ -470,9 +533,7 @@ export class ProjectUtils {
 				...(step != null ? { step } : {}),
 			};
 
-			await (forceMode
-				? this.adapter.extendObject(stateName, { type: "state", common: commonObj, native: {} })
-				: this.adapter.setObjectNotExistsAsync(stateName, { type: "state", common: commonObj, native: {} }));
+			await this.ensureObject(stateName, { type: "state", common: commonObj, native: {} }, forceMode);
 
 			if (!dontUpdate || !(await this.adapter.getStateAsync(stateName))) {
 				await this.adapter.setState(stateName, { val: value, ack: true });
@@ -511,9 +572,7 @@ export class ProjectUtils {
 				write: writeable,
 			};
 
-			await (forceMode
-				? this.adapter.extendObject(stateName, { type: "state", common: commonObj, native: {} })
-				: this.adapter.setObjectNotExistsAsync(stateName, { type: "state", common: commonObj, native: {} }));
+			await this.ensureObject(stateName, { type: "state", common: commonObj, native: {} }, forceMode);
 
 			if (!dontUpdate || !(await this.adapter.getStateAsync(stateName))) {
 				await this.adapter.setState(stateName, { val: value, ack: true });
@@ -539,17 +598,15 @@ export class ProjectUtils {
 		if (icon) {
 			commonObj.icon = icon;
 		}
-		await (forceMode
-			? this.adapter.extendObject(folderObjectName, {
-					type: "folder",
-					common: commonObj,
-					native: {},
-				})
-			: this.adapter.setObjectNotExistsAsync(folderObjectName, {
-					type: "folder",
-					common: commonObj,
-					native: {},
-				}));
+		await this.ensureObject(
+			folderObjectName,
+			{
+				type: "folder",
+				common: commonObj,
+				native: {},
+			},
+			forceMode,
+		);
 	}
 
 	/**
@@ -575,17 +632,15 @@ export class ProjectUtils {
 		if (icon) {
 			commonObj.icon = icon;
 		}
-		await (forceMode
-			? this.adapter.extendObject(deviceObjectName, {
-					type: "device",
-					common: commonObj,
-					native: {},
-				})
-			: this.adapter.setObjectNotExistsAsync(deviceObjectName, {
-					type: "device",
-					common: commonObj,
-					native: {},
-				}));
+		await this.ensureObject(
+			deviceObjectName,
+			{
+				type: "device",
+				common: commonObj,
+				native: {},
+			},
+			forceMode,
+		);
 	}
 
 	/**
@@ -605,17 +660,15 @@ export class ProjectUtils {
 		if (icon) {
 			commonObj.icon = icon;
 		}
-		await (forceMode
-			? this.adapter.extendObject(channelObjectName, {
-					type: "channel",
-					common: commonObj,
-					native: {},
-				})
-			: this.adapter.setObjectNotExistsAsync(channelObjectName, {
-					type: "channel",
-					common: commonObj,
-					native: {},
-				}));
+		await this.ensureObject(
+			channelObjectName,
+			{
+				type: "channel",
+				common: commonObj,
+				native: {},
+			},
+			forceMode,
+		);
 	}
 
 	/**

@@ -79,6 +79,7 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 
 - (Schimi1983) calculator: states of removed channels (or channels moved to another home) are deleted on adapter start (#1014)
 - (HombachC) calculator: skip channel cleanup and log a warning when CalculatorList is not an array, so a corrupted config cannot delete all channel states
+- (Schimi1983) fewer object database requests: states that exist are remembered, so writing a state no longer checks its object every time (#1007)
 
 ### 7.5.0 (2026-12-05)
 

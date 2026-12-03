@@ -654,7 +654,7 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
             const id = `Homes.${homeId}.${folder}.${slot}`;
             try {
                 if ((await this.adapter.getObjectAsync(id)) || (await this.adapter.getObjectAsync(`${id}.total`))) {
-                    await this.adapter.delObjectAsync(id, { recursive: true });
+                    await this.deleteObject(id, { recursive: true });
                     this.adapter.log.debug(`[tibberAPICaller]: deleted obsolete price slot ${id}`);
                 }
             }
