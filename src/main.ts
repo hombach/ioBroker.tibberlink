@@ -88,7 +88,7 @@ class Tibberlink extends utils.Adapter {
 			}
 		}
 
-		// @KI_HINWEIS: Tibber requires a User-Agent with platform and driver version (developer.tibber.com/docs/guides/calling-api);
+		// Tibber requires a User-Agent with platform and driver version (developer.tibber.com/docs/guides/calling-api);
 		// tibber-api appends its own "bisand/tibber-api/x.y.z". Built before the token check - the Data API works without the token.
 		this.userAgent = buildUserAgent(this.version, this.getControllerVersion(), await this.getInstallationId());
 
@@ -220,7 +220,7 @@ class Tibberlink extends utils.Adapter {
 					try {
 						this.log.info(`Setting up calculator states for ${this.config.CalculatorList.length} channels`);
 
-						// @KI_HINWEIS: sequential and awaited - the first calculator run below needs all channel states,
+						// sequential and awaited - the first calculator run below needs all channel states,
 						// and forEach(async) would neither wait nor let the surrounding try/catch see errors
 						for (const [index, channel] of this.config.CalculatorList.entries()) {
 							await tibberCalculator.setupCalculatorStates(channel.chHomeID, index);
@@ -231,7 +231,7 @@ class Tibberlink extends utils.Adapter {
 				}
 
 				// (force) get current prices and start calculator tasks once for the FIRST time
-				// @KI_HINWEIS: the startup loops are the only startup price fetch (the price cron jobs no longer use runOnInit,
+				// the startup loops are the only startup price fetch (the price cron jobs no longer use runOnInit,
 				// which fetched the same prices again 4-6 minutes later); calculator and charts are refreshed as soon as prices arrive
 				void tibberCalculator.startCalculatorTasks(false, true);
 				void this.jobPricesTodayLOOP(tibberAPICaller).then(ok => ok && this.refreshCalculatorAndCharts(tibberCalculator));

@@ -43,7 +43,7 @@ export class TibberPulse extends ProjectUtils {
 	 * @returns The new TibberFeed.
 	 */
 	private static createFeed(tibberQuery: TibberQuery): TibberFeed {
-		// @KI_HINWEIS: Tibber requires jitter + exponential backoff for WebSocket reconnects
+		// Tibber requires jitter + exponential backoff for WebSocket reconnects
 		// (https://developer.tibber.com/docs/guides/calling-api). tibber-api implements exactly that, incl. the
 		// pause after HTTP 429 and the stop after 4401/4403 - so the adapter must not run its own reconnect loop.
 		// parameters: idle timeout, returnAllFields, connection timeout (library defaults), autoReconnect

@@ -615,7 +615,7 @@ export class TibberDataAPI extends ProjectUtils {
 	 * @param token - The refresh token string to save.
 	 */
 	private async saveRefreshToken(token: string): Promise<void> {
-		// @KI_HINWEIS: the refresh token is long-lived (offline_access) - store it encrypted with the system secret,
+		// the refresh token is long-lived (offline_access) - store it encrypted with the system secret,
 		// because states are readable by VIS, simple-api, web etc.
 		await this.adapter.setStateAsync(REFRESH_TOKEN_STATE_ID, { val: `${ENCRYPTED_TOKEN_PREFIX}${this.adapter.encrypt(token)}`, ack: true });
 	}
