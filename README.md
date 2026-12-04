@@ -101,8 +101,7 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
-
-### **WORK IN PROGRESS**
+### 7.4.5 (2026-12-04)
 
 - (HombachC) tomorrow's prices are now first requested at a random time between 13:01 and 13:04 (was 13:00-13:02), as asked by the Tibber API guide; the afternoon retry no longer runs in parallel to it
 - (Schimi1983) local Pulse: new states under BridgeInfo (Bridge firmware, Wi-Fi signal, Tibber cloud connection, Pulse reachable) and a clear warning if the configured node ID is not paired with the Bridge
@@ -147,11 +146,6 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 - (HombachC) added optional price history: hourly prices of the last N days (1-31, default 7) as Homes.<id>.PricesHistory.\* (JSON, average, minimum, maximum) based on tibber-api 6 getEnergyPriceRange - disabled by default
 - (HombachC) updated iobroker/testing
 - (HombachC) updated dependencies
-
-### 7.4.0 (2026-11-06)
-
-- (HombachC) keep polling PricesTomorrow in the afternoon while empty (#973)
-- (HombachC) live feed: added optional states powerReactive and powerProductionReactive (reactive power Q+/Q- in kvar, provided by tibber-api 6) - disabled by default
 
 ### Old Changes see [CHANGELOG OLD](CHANGELOG_OLD.md)
 
