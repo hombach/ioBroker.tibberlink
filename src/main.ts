@@ -14,6 +14,7 @@ import {
 	pricesTomorrowStateNeedsFetch,
 	toBoolean,
 	type IHomeInfo,
+	pricesTomorrowAttemptDelayMs,
 } from "./lib/projectUtils.js";
 import { TibberAPICaller } from "./lib/tibberAPICaller.js";
 import { TibberCalculator } from "./lib/tibberCalculator.js";
@@ -46,6 +47,8 @@ class Tibberlink extends utils.Adapter {
 	private cronList: CronJob[];
 	/** Pending afternoon PricesTomorrow follow-up (#973); cleared on fire/unload. */
 	private afternoonPricesTomorrowTimer: ioBroker.Timeout | undefined;
+	/** true while the 13:01 PricesTomorrow cron loop is retrying; blocks the afternoon retry (#973) from firing in parallel */
+	private pricesTomorrowCronRunning = false;
 	private homeInfoList: IHomeInfo[] = [];
 	private queryUrl = "";
 	private userAgent = "";
@@ -285,18 +288,23 @@ class Tibberlink extends utils.Adapter {
 				}
 				//#endregion
 
-				//#region *** jobPricesTomorrow - "20 56 12 * * *" = 12:56:20, every day 5 minutes before 13:01:20 => 13:00:20 - 13:02:20 for first try
+				//#region *** jobPricesTomorrow - "0 1 13 * * *" = 13:01:00 + random 0-3 min => first try 13:01:00 - 13:04:00 (Tibber API guide: random delay after ~13:00 publication)
 				const jobPricesTomorrow = CronJob.from({
-					cronTime: "20 56 12 * * *",
+					cronTime: "0 1 13 * * *",
 					onTick: async () => {
-						let okPrice = false;
-						let attempt = 0;
-						do {
-							attempt++;
-							await this.delay(this.getRandomDelay(4, 6));
-							okPrice = await tibberAPICaller.updatePricesTomorrowAllHomes(this.homeInfoList, PriceResolution.QUARTER_HOURLY);
-							this.log.debug(`Cron job PricesTomorrow - attempt ${attempt}, okPrice: ${okPrice}`);
-						} while (!okPrice && attempt < 8);
+						this.pricesTomorrowCronRunning = true;
+						try {
+							let okPrice = false;
+							let attempt = 0;
+							do {
+								attempt++;
+								await this.delay(pricesTomorrowAttemptDelayMs(attempt));
+								okPrice = await tibberAPICaller.updatePricesTomorrowAllHomes(this.homeInfoList, PriceResolution.QUARTER_HOURLY);
+								this.log.debug(`Cron job PricesTomorrow - attempt ${attempt}, okPrice: ${okPrice}`);
+							} while (!okPrice && attempt < 8);
+						} finally {
+							this.pricesTomorrowCronRunning = false;
+						}
 						void tibberCalculator.startCalculatorTasks();
 						void this.tibberCharts.generateFlexChartJSONAllHomes(this.homeInfoList);
 					},
@@ -544,7 +552,7 @@ class Tibberlink extends utils.Adapter {
 	/**
 	 * Loops until tomorrow's prices for all homes have been successfully fetched from the Tibber server.
 	 * Called during adapter startup. Before 13:00 Tibber has no prices for tomorrow yet, so only one
-	 * attempt is made (the 12:56 job and the afternoon retry fetch them later); from 13:00 on up to 8
+	 * attempt is made (the 13:01 job and the afternoon retry fetch them later); from 13:00 on up to 8
 	 * attempts, waiting 4-6 minutes only before a retry.
 	 *
 	 * @param tibberAPICaller - TibberAPICaller instance used to fetch price data.
@@ -591,6 +599,9 @@ class Tibberlink extends utils.Adapter {
 		}
 		if (this.afternoonPricesTomorrowTimer !== undefined) {
 			return; // one delayed poll already pending
+		}
+		if (this.pricesTomorrowCronRunning) {
+			return; // 13:01 cron loop is still retrying itself
 		}
 		if (!(await this.anyHomeNeedsPricesTomorrowFetch())) {
 			return;

@@ -596,3 +596,17 @@ export class ProjectUtils {
 		return `Error (${err.statusMessage || err.statusText || "Unknown Status"}) occurred during: -${context}- : ${errorMessages}`;
 	}
 }
+
+/**
+ * Delay before an attempt of the daily PricesTomorrow cron job (cron fires at 13:01:00).
+ * Attempt 1: uniformly 0-3 min => first request between 13:01:00 and 13:04:00 (Tibber API guide asks
+ * for a random delay after the ~13:00 publication). Retries: 4-6 min as before.
+ *
+ * @param attempt - 1-based attempt number.
+ * @param rand - random source in [0,1); injectable for tests.
+ * @returns delay in milliseconds as integer
+ */
+export function pricesTomorrowAttemptDelayMs(attempt: number, rand: () => number = Math.random): number {
+	const [min, max] = attempt <= 1 ? [0, 3] : [4, 6];
+	return Math.floor((min + rand() * (max - min)) * 60 * 1000);
+}

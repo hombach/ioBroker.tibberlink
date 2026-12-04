@@ -62,6 +62,7 @@ class Tibberlink extends utils.Adapter {
     }
     cronList;
     afternoonPricesTomorrowTimer;
+    pricesTomorrowCronRunning = false;
     homeInfoList = [];
     queryUrl = "";
     userAgent = "";
@@ -241,16 +242,22 @@ class Tibberlink extends utils.Adapter {
                     this.cronList.push(jobPricesToday);
                 }
                 const jobPricesTomorrow = cron_1.CronJob.from({
-                    cronTime: "20 56 12 * * *",
+                    cronTime: "0 1 13 * * *",
                     onTick: async () => {
-                        let okPrice = false;
-                        let attempt = 0;
-                        do {
-                            attempt++;
-                            await this.delay(this.getRandomDelay(4, 6));
-                            okPrice = await tibberAPICaller.updatePricesTomorrowAllHomes(this.homeInfoList, tibber_api_1.PriceResolution.QUARTER_HOURLY);
-                            this.log.debug(`Cron job PricesTomorrow - attempt ${attempt}, okPrice: ${okPrice}`);
-                        } while (!okPrice && attempt < 8);
+                        this.pricesTomorrowCronRunning = true;
+                        try {
+                            let okPrice = false;
+                            let attempt = 0;
+                            do {
+                                attempt++;
+                                await this.delay((0, projectUtils_js_1.pricesTomorrowAttemptDelayMs)(attempt));
+                                okPrice = await tibberAPICaller.updatePricesTomorrowAllHomes(this.homeInfoList, tibber_api_1.PriceResolution.QUARTER_HOURLY);
+                                this.log.debug(`Cron job PricesTomorrow - attempt ${attempt}, okPrice: ${okPrice}`);
+                            } while (!okPrice && attempt < 8);
+                        }
+                        finally {
+                            this.pricesTomorrowCronRunning = false;
+                        }
                         void tibberCalculator.startCalculatorTasks();
                         void this.tibberCharts.generateFlexChartJSONAllHomes(this.homeInfoList);
                     },
@@ -478,6 +485,9 @@ class Tibberlink extends utils.Adapter {
             return;
         }
         if (this.afternoonPricesTomorrowTimer !== undefined) {
+            return;
+        }
+        if (this.pricesTomorrowCronRunning) {
             return;
         }
         if (!(await this.anyHomeNeedsPricesTomorrowFetch())) {

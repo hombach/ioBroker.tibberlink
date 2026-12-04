@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import { isAfternoonPricesTomorrowRetryWindow, pricesTomorrowExpected, pricesTomorrowStateNeedsFetch } from "./projectUtils.ts";
+import { isAfternoonPricesTomorrowRetryWindow, pricesTomorrowAttemptDelayMs, pricesTomorrowExpected, pricesTomorrowStateNeedsFetch } from "./projectUtils.ts";
 
 describe("afternoon PricesTomorrow retry helpers (#973)", () => {
 	describe("isAfternoonPricesTomorrowRetryWindow", () => {
@@ -76,5 +76,31 @@ describe("pricesTomorrowExpected – no startup retries before publication", () 
 	it("is true from 13:00 local time on", () => {
 		assert.strictEqual(pricesTomorrowExpected(new Date(2026, 10, 30, 13, 0)), true);
 		assert.strictEqual(pricesTomorrowExpected(new Date(2026, 10, 30, 23, 59)), true);
+	});
+});
+
+describe("pricesTomorrowAttemptDelayMs (13:01-13:04 spread)", () => {
+	it("first attempt starts at 13:01:00 at the earliest", () => {
+		assert.strictEqual(pricesTomorrowAttemptDelayMs(1, () => 0), 0);
+	});
+	it("first attempt stays before 13:04:00", () => {
+		const ms = pricesTomorrowAttemptDelayMs(1, () => 0.999999);
+		assert.ok(ms < 3 * 60000 && ms > 179000);
+	});
+	it("first attempt is uniform in between", () => {
+		assert.strictEqual(pricesTomorrowAttemptDelayMs(1, () => 0.5), 90000);
+	});
+	it("first attempt lands inside the afternoon window and after 13:00", () => {
+		const cron = new Date("2026-11-05T13:01:00");
+		for (const r of [0, 0.5, 0.999]) {
+			const t = new Date(cron.getTime() + pricesTomorrowAttemptDelayMs(1, () => r));
+			assert.ok(pricesTomorrowExpected(t));
+			assert.ok(isAfternoonPricesTomorrowRetryWindow(t));
+			assert.ok(t.getHours() === 13 && t.getMinutes() >= 1 && t.getMinutes() < 4);
+		}
+	});
+	it("retries keep the 4-6 min delay", () => {
+		assert.strictEqual(pricesTomorrowAttemptDelayMs(2, () => 0), 240000);
+		assert.ok(pricesTomorrowAttemptDelayMs(8, () => 0.999999) < 360000);
 	});
 });

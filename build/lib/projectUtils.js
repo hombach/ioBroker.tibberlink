@@ -9,6 +9,7 @@ exports.toBoolean = toBoolean;
 exports.isIso8601WithOffset = isIso8601WithOffset;
 exports.buildUserAgent = buildUserAgent;
 exports.hashInstallationId = hashInstallationId;
+exports.pricesTomorrowAttemptDelayMs = pricesTomorrowAttemptDelayMs;
 const node_crypto_1 = require("node:crypto");
 var enCalcType;
 (function (enCalcType) {
@@ -323,4 +324,8 @@ class ProjectUtils {
     }
 }
 exports.ProjectUtils = ProjectUtils;
+function pricesTomorrowAttemptDelayMs(attempt, rand = Math.random) {
+    const [min, max] = attempt <= 1 ? [0, 3] : [4, 6];
+    return Math.floor((min + rand() * (max - min)) * 60 * 1000);
+}
 //# sourceMappingURL=projectUtils.js.map
