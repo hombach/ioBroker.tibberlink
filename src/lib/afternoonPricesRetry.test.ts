@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import { isAfternoonPricesTomorrowRetryWindow, pricesTomorrowStateNeedsFetch } from "./projectUtils.ts";
+import { isAfternoonPricesTomorrowRetryWindow, pricesTomorrowExpected, pricesTomorrowStateNeedsFetch } from "./projectUtils.ts";
 
 describe("afternoon PricesTomorrow retry helpers (#973)", () => {
 	describe("isAfternoonPricesTomorrowRetryWindow", () => {
@@ -65,5 +65,16 @@ describe("afternoon PricesTomorrow retry helpers (#973)", () => {
 		it("needs fetch for unparsable JSON", () => {
 			assert.strictEqual(pricesTomorrowStateNeedsFetch("{not-json", now), true);
 		});
+	});
+});
+
+describe("pricesTomorrowExpected – no startup retries before publication", () => {
+	it("is false in the morning (Tibber has no prices for tomorrow yet)", () => {
+		assert.strictEqual(pricesTomorrowExpected(new Date(2026, 10, 30, 0, 5)), false);
+		assert.strictEqual(pricesTomorrowExpected(new Date(2026, 10, 30, 12, 59)), false);
+	});
+	it("is true from 13:00 local time on", () => {
+		assert.strictEqual(pricesTomorrowExpected(new Date(2026, 10, 30, 13, 0)), true);
+		assert.strictEqual(pricesTomorrowExpected(new Date(2026, 10, 30, 23, 59)), true);
 	});
 });

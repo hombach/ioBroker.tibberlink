@@ -139,7 +139,7 @@ export class TibberCalculator extends ProjectUtils {
 			const valueActive = toBoolean(rawActive);
 			if (valueActive !== undefined) {
 				if (typeof rawActive !== "boolean") {
-					// @KI_HINWEIS: repair states holding "true"/"false" strings (e.g. written by VIS) so value and boolean state type match again
+					// repair states holding "true"/"false" strings (e.g. written by VIS) so value and boolean state type match again
 					await this.adapter.setState(`Homes.${homeId}.Calculations.${channel}.Active`, valueActive, true);
 				}
 				channelConfig.chActive = valueActive;
@@ -449,7 +449,7 @@ export class TibberCalculator extends ProjectUtils {
 	 * @returns Resolves when all block states have been deleted.
 	 */
 	private async deleteBlockOutputs(homeId: string, channel: number): Promise<void> {
-		// @KI_HINWEIS: "BlockStartTime"/"BlockStopTime"/"BlockStop" are former state names - kept so old installations are cleaned up too
+		// "BlockStartTime"/"BlockStopTime"/"BlockStop" are former state names - kept so old installations are cleaned up too
 		for (const state of ["BlockStartFullHour", "BlockEndFullHour", "BlockStart", "BlockEnd", "BlockStartTime", "BlockStopTime", "BlockStop"]) {
 			await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${channel}.${state}`);
 		}
@@ -1092,7 +1092,7 @@ export class TibberCalculator extends ProjectUtils {
 
 				//#region *** Find channel result ***
 				const currentPrice: unknown = await this.getStateValue(`Homes.${channelConfig.chHomeID}.CurrentPrice.total`);
-				// @KI_HINWEIS: without a known current price the output must stay OFF - `trigger > null` would be true and switch ON (fail-safe)
+				// without a known current price the output must stay OFF - `trigger > null` would be true and switch ON (fail-safe)
 				if (typeof currentPrice !== "number" || !Number.isFinite(currentPrice)) {
 					this.adapter.log.debug(`[tibberCalculator]: channel ${channel} - no valid current price available, output stays off`);
 				} else if (channelConfig.chTriggerPrice > currentPrice) {
