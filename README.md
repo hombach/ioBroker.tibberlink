@@ -75,6 +75,7 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
+
 ### **WORK IN PROGRESS**
 
 - (HombachC) BREAKING: unify timestamps - PricesToday/PricesTomorrow/PricesHistory.lastUpdate now ISO 8601 (UTC) instead of locale text (#1002, reported by Schimi1983)
@@ -82,7 +83,6 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 - (HombachC) reduce Tibber API load: consumption/production statistics are now updated hourly (hour/day) and once a day (week/month/year) instead of every 15 minutes; all are still fetched on adapter start (#983)
 - (HombachC) reviewed and trimmed user documentation to match current adapter behavior
 - (HombachC) tests: official FlexCharts templates only use supported placeholders and render to a valid chart option
-- (HombachC) move the historic DemoE-Charts sample from docu/ to test/fixtures/
 
 ### 7.4.5 (2026-12-04)
 
