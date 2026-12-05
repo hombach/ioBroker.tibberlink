@@ -106,10 +106,10 @@ describe("FlexCharts templates – placeholder inventory", () => {
 	});
 });
 
-// ── DemoE-Charts.txt (static historical sample, not a current template) ────
+// ── test/fixtures/DemoE-Charts.txt (static historical sample, not a current template) ────
 
-describe("docu/DemoE-Charts.txt – static sample", () => {
-	const source = readRepoFile("docu", "DemoE-Charts.txt");
+describe("test/fixtures/DemoE-Charts.txt – static sample", () => {
+	const source = readRepoFile("test", "fixtures", "DemoE-Charts.txt");
 
 	it("has no FlexCharts placeholders (it is a filled snapshot, not a template)", () => {
 		assert.deepStrictEqual(extractPlaceholders(source), []);
