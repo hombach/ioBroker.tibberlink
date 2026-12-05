@@ -1093,7 +1093,8 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
     }
     async writeIfChanged(channel, id, value, foreign) {
         try {
-            const current = foreign ? await this.adapter.getForeignStateAsync(id) : await this.adapter.getStateAsync(id);
+            const resend = this.adapter.config.CalculatorResendOutputs === true;
+            const current = resend ? null : foreign ? await this.adapter.getForeignStateAsync(id) : await this.adapter.getStateAsync(id);
             if (current && current.ack && current.val === value) {
                 this.adapter.log.debug(`[tibberCalculator]: channel ${channel} - state ${id} already ${String(value)}, not written again`);
                 return;

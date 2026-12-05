@@ -1740,7 +1740,8 @@ export class TibberCalculator extends ProjectUtils {
 	 * Writes a calculator output only if it changes. The calculator runs every 15 minutes; re-writing an
 	 * unchanged value sends the same command to the target device every time. A value is still written
 	 * again if the last write was not confirmed (`ack` false), so a device that missed a command or was
-	 * switched by hand (different value) is corrected as before.
+	 * switched by hand (different value) is corrected as before. With the option `CalculatorResendOutputs`
+	 * every value is written on each run, as before.
 	 *
 	 * @param channel - Index of the channel in `CalculatorList` (for the debug log).
 	 * @param id - State ID (own state relative to the adapter namespace, or a foreign full ID).
@@ -1750,7 +1751,9 @@ export class TibberCalculator extends ProjectUtils {
 	 */
 	private async writeIfChanged(channel: number, id: string, value: boolean | number | string, foreign: boolean): Promise<void> {
 		try {
-			const current = foreign ? await this.adapter.getForeignStateAsync(id) : await this.adapter.getStateAsync(id);
+			// Opt-in keep-alive for devices that need the command on every run (old behaviour before #1008)
+			const resend = this.adapter.config.CalculatorResendOutputs === true;
+			const current = resend ? null : foreign ? await this.adapter.getForeignStateAsync(id) : await this.adapter.getStateAsync(id);
 			if (current && current.ack && current.val === value) {
 				this.adapter.log.debug(`[tibberCalculator]: channel ${channel} - state ${id} already ${String(value)}, not written again`);
 				return;

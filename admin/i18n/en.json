@@ -14,6 +14,8 @@
 	"LBL_StandardTab": "Standard Settings",
 	"LBL_TibberAPIToken": "Tibber API Token",
 	"LBL_UseCalculator": "Use automation calculator channels",
+	"LBL_CalculatorResendOutputs": "Resend outputs on every run",
+	"HLP_CalculatorResendOutputs": "Off (recommended): an output is only written when its value changes. Turn on if a device needs the command again every 15 minutes, even when nothing changed.",
 	"LBL_calculatorhelp1": "Channels can be activated or deactivated based on a corresponding named state.",
 	"LBL_calculatorhelp10": "'Best hours block': Outputs 'YES' during the most cost-effective block of hours, with the duration specified in the 'AmountHours' object.",
 	"LBL_calculatorhelp11": "'Best cost LTF': 'Best cost' within a Limited Time Frame (LTF).",

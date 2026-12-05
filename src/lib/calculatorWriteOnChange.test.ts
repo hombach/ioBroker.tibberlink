@@ -9,10 +9,11 @@ type Writer = { writeIfChanged(channel: number, id: string, value: boolean | num
  *
  * @param val - Current value of the foreign state (undefined = state does not exist).
  * @param ack - Current ack flag of the foreign state.
+ * @param resend - Value of the option CalculatorResendOutputs.
  * @returns The calculator (as writer) and the list of foreign writes.
  */
-function setup(val?: unknown, ack = true): { calc: Writer; writes: unknown[] } {
-	const { adapter } = createMockAdapter();
+function setup(val?: unknown, ack = true, resend = false): { calc: Writer; writes: unknown[] } {
+	const { adapter } = createMockAdapter({ CalculatorResendOutputs: resend });
 	const writes: unknown[] = [];
 	const a = adapter as unknown as {
 		getForeignStateAsync: (id: string) => Promise<unknown>;
@@ -26,7 +27,7 @@ function setup(val?: unknown, ack = true): { calc: Writer; writes: unknown[] } {
 	return { calc: new TibberCalculator(adapter) as unknown as Writer, writes };
 }
 
-describe("TibberCalculator – output only written on change (#983 P5)", () => {
+describe("TibberCalculator – output only written on change (#1008)", () => {
 	it("does not write a confirmed, unchanged target state again", async () => {
 		const { calc, writes } = setup(true, true);
 		await calc.writeIfChanged(0, "shelly.0.relay.Switch", true, true);
@@ -35,6 +36,12 @@ describe("TibberCalculator – output only written on change (#983 P5)", () => {
 
 	it("writes when the value differs (e.g. switched by hand)", async () => {
 		const { calc, writes } = setup(false, true);
+		await calc.writeIfChanged(0, "shelly.0.relay.Switch", true, true);
+		assert.deepStrictEqual(writes, [true]);
+	});
+
+	it("writes a confirmed, unchanged value again when CalculatorResendOutputs is on", async () => {
+		const { calc, writes } = setup(true, true, true);
 		await calc.writeIfChanged(0, "shelly.0.relay.Switch", true, true);
 		assert.deepStrictEqual(writes, [true]);
 	});

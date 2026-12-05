@@ -262,6 +262,7 @@
     "TibberClientSecret": "",
     "TibberAuthCode": "",
     "TibberDataApiInterval": 5,
+    "CalculatorResendOutputs": false,
     "HomesList": [
       {
         "feedActive": "false",

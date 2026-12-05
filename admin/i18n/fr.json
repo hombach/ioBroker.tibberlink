@@ -20,6 +20,8 @@
 	"LBL_TibberClientSecret": "Secret client Tibber Data API",
 	"LBL_TibberDataApiInterval": "Intervalle d'interrogation (minutes)",
 	"LBL_UseCalculator": "Utiliser les canaux du calculateur d'automatisation",
+	"LBL_CalculatorResendOutputs": "Renvoyer les sorties à chaque exécution",
+	"HLP_CalculatorResendOutputs": "Désactivé (recommandé) : une sortie n'est écrite que lorsque sa valeur change. Activez-le si un appareil a besoin de la commande toutes les 15 minutes, même si rien n'a changé.",
 	"LBL_VehiclesTab": "Véhicules et chargeurs",
 	"LBL_calculatorhelp1": "Les canaux peuvent être activés ou désactivés en fonction d'un état nommé correspondant.",
 	"LBL_calculatorhelp10": "« Meilleur bloc d'heures » : affiche « OUI » pendant le bloc d'heures le plus rentable, avec la durée spécifiée dans l'objet « AmountHours ».",
