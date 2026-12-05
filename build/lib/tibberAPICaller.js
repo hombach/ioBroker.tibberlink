@@ -1,11 +1,19 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.TibberAPICaller = void 0;
+exports.isStatsResolutionInScope = isStatsResolutionInScope;
 const date_fns_1 = require("date-fns");
 const tibber_api_1 = require("tibber-api");
 const projectUtils_js_1 = require("./projectUtils.js");
 const PRICE_SLOTS_REGULAR_DAY = 96;
 const PRICE_SLOTS_MAX = 100;
+function isStatsResolutionInScope(type, scope) {
+    if (scope === "all") {
+        return true;
+    }
+    const isShort = type === tibber_api_1.EnergyResolution.HOURLY || type === tibber_api_1.EnergyResolution.DAILY;
+    return scope === "short" ? isShort : !isShort;
+}
 class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
     tibberConfig;
     tibberQuery;
@@ -299,7 +307,7 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
             return false;
         }
     }
-    async updateConsumptionAllHomes() {
+    async updateConsumptionAllHomes(scope = "all") {
         try {
             for (const home of this.adapter.config.HomesList) {
                 if (!home.statsActive || !home.homeID) {
@@ -339,6 +347,9 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
                     },
                 ];
                 for (const { type, state, numCons, description } of resolutions) {
+                    if (!isStatsResolutionInScope(type, scope)) {
+                        continue;
+                    }
                     if (numCons && numCons > 0) {
                         const consumption = this.fixConsumptionEndDates(await this.tibberQuery.getConsumption(type, numCons, homeID), type);
                         void this.checkAndSetValue(`Homes.${homeID}.Consumption.${state}`, JSON.stringify(consumption), `Historical consumption last ${description}s as json)`, `json`);
@@ -351,11 +362,13 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
                         void this.checkAndSetValue(`Homes.${homeID}.Consumption.${state}`, `[]`);
                     }
                 }
-                this.adapter.log.debug(`[tibberAPICaller]: Got all consumption data from Tibber Server for home: ${homeID}`);
+                this.adapter.log.debug(`[tibberAPICaller]: Got consumption data (${scope}) from Tibber Server for home: ${homeID}`);
             }
+            return true;
         }
         catch (error) {
             this.adapter.log.error(this.generateErrorMessage(error, `[tibberAPICaller]: pull of consumption data`));
+            return false;
         }
     }
     async updatePriceHistoryAllHomes(homeInfoList) {
@@ -416,9 +429,9 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
             return false;
         }
     }
-    async updateProductionAllHomes() {
+    async updateProductionAllHomes(scope = "all") {
         if (!this.adapter.config.ProductionDataActive) {
-            return;
+            return true;
         }
         try {
             for (const home of this.adapter.config.HomesList) {
@@ -434,6 +447,9 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
                     { type: tibber_api_1.EnergyResolution.ANNUAL, state: `jsonAnnual`, numProd: home.numberConsAnnual, description: `year` },
                 ];
                 for (const { type, state, numProd, description } of resolutions) {
+                    if (!isStatsResolutionInScope(type, scope)) {
+                        continue;
+                    }
                     if (numProd && numProd > 0) {
                         const production = this.fixConsumptionEndDates(await this.tibberQuery.getProduction(type, numProd, homeID), type);
                         void this.checkAndSetValue(`Homes.${homeID}.Production.${state}`, JSON.stringify(production), `Historical production (grid feed-in) last ${description}s as json`, `json`);
@@ -447,11 +463,13 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
                         void this.checkAndSetValue(`Homes.${homeID}.Production.${state}`, `[]`);
                     }
                 }
-                this.adapter.log.debug(`[tibberAPICaller]: Got all production data from Tibber Server for home: ${homeID}`);
+                this.adapter.log.debug(`[tibberAPICaller]: Got production data (${scope}) from Tibber Server for home: ${homeID}`);
             }
+            return true;
         }
         catch (error) {
             this.adapter.log.error(this.generateErrorMessage(error, `[tibberAPICaller]: pull of production data`));
+            return false;
         }
     }
     getCurrentMonthProduction(production) {

@@ -15,6 +15,10 @@ import {
 	toBoolean,
 	type IHomeInfo,
 	pricesTomorrowAttemptDelayMs,
+	statisticsKeys,
+	statisticsScopeDue,
+	type IStatsRunKeys,
+	type StatsScope,
 } from "./lib/projectUtils.js";
 import { TibberAPICaller } from "./lib/tibberAPICaller.js";
 import { TibberCalculator } from "./lib/tibberCalculator.js";
@@ -49,6 +53,10 @@ class Tibberlink extends utils.Adapter {
 	private afternoonPricesTomorrowTimer: ioBroker.Timeout | undefined;
 	/** true while the 13:01 PricesTomorrow cron loop is retrying; blocks the afternoon retry (#973) from firing in parallel */
 	private pricesTomorrowCronRunning = false;
+	/** true while a consumption/production statistics run is active; prevents parallel runs (#983) */
+	private statisticsRunning = false;
+	/** hour/day of the last successful statistics runs, decides which statistics are due (#983) */
+	private statisticsRunKeys: IStatsRunKeys = {};
 	private homeInfoList: IHomeInfo[] = [];
 	private queryUrl = "";
 	private userAgent = "";
@@ -239,8 +247,8 @@ class Tibberlink extends utils.Adapter {
 				void tibberCalculator.startCalculatorTasks(false, true);
 				void this.jobPricesTodayLOOP(tibberAPICaller).then(ok => ok && this.refreshCalculatorAndCharts(tibberCalculator));
 				void this.jobPricesTomorrowLOOP(tibberAPICaller).then(ok => ok && this.refreshCalculatorAndCharts(tibberCalculator));
-				// Get consumption and production data for the first time
-				void tibberAPICaller.updateConsumptionAllHomes().then(() => tibberAPICaller.updateProductionAllHomes());
+				// Get consumption and production data for the first time (all resolutions)
+				void this.runStatistics(tibberAPICaller, "all");
 				void this.tibberCharts.generateFlexChartJSONAllHomes(this.homeInfoList);
 
 				//#region *** jobCurrentPrice - "4 */15 * * * *", // jede 15. Minute, Sekunde 4
@@ -252,7 +260,11 @@ class Tibberlink extends utils.Adapter {
 						await tibberCalculator.startCalculatorTasks();
 						void this.tibberCharts.generateFlexChartJSONAllHomes(this.homeInfoList);
 						await this.delay(this.getRandomDelay(2, 4)); // random delay to avoid too many requests at the same time if many users
-						void tibberAPICaller.updateConsumptionAllHomes().then(() => tibberAPICaller.updateProductionAllHomes());
+						// consumption/production data is not real time: hour/day once per hour, week/month/year once per day (#983)
+						const statisticsScope = statisticsScopeDue(new Date(), this.statisticsRunKeys);
+						if (statisticsScope) {
+							void this.runStatistics(tibberAPICaller, statisticsScope);
+						}
 						// #973: do NOT poll PricesTomorrow on this busy tick; maybe schedule a delayed afternoon retry
 						void this.maybeScheduleAfternoonPricesTomorrowRetry(tibberAPICaller);
 					},
@@ -572,6 +584,38 @@ class Tibberlink extends utils.Adapter {
 			}
 		}
 		return okPrice;
+	}
+
+	/**
+	 * Fetches the consumption and production statistics of the requested scope.
+	 * Only one run at a time; a skipped or failed run is not recorded and therefore repeated by the next 15 minute tick.
+	 *
+	 * @param tibberAPICaller - TibberAPICaller instance used to fetch the data.
+	 * @param scope - which statistics to fetch: all (start), short (hour/day) or long (week/month/year).
+	 */
+	private async runStatistics(tibberAPICaller: TibberAPICaller, scope: StatsScope): Promise<void> {
+		if (this.statisticsRunning) {
+			this.log.debug(`Statistics run (${scope}) skipped - previous run still active`);
+			return;
+		}
+		this.statisticsRunning = true;
+		try {
+			const keys = statisticsKeys();
+			const okConsumption = await tibberAPICaller.updateConsumptionAllHomes(scope);
+			const okProduction = await tibberAPICaller.updateProductionAllHomes(scope);
+			if (okConsumption && okProduction) {
+				if (scope !== "long") {
+					this.statisticsRunKeys.hourKey = keys.hourKey;
+				}
+				if (scope !== "short") {
+					this.statisticsRunKeys.dayKey = keys.dayKey;
+				}
+			}
+		} catch (error: unknown) {
+			this.log.warn(`Statistics run (${scope}) failed: ${(error as Error).message}`);
+		} finally {
+			this.statisticsRunning = false;
+		}
 	}
 
 	/**

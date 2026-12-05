@@ -4,6 +4,8 @@ exports.ProjectUtils = exports.enCalcType = void 0;
 exports.getCalcTypeDescription = getCalcTypeDescription;
 exports.isAfternoonPricesTomorrowRetryWindow = isAfternoonPricesTomorrowRetryWindow;
 exports.pricesTomorrowExpected = pricesTomorrowExpected;
+exports.statisticsKeys = statisticsKeys;
+exports.statisticsScopeDue = statisticsScopeDue;
 exports.pricesTomorrowStateNeedsFetch = pricesTomorrowStateNeedsFetch;
 exports.toBoolean = toBoolean;
 exports.isIso8601WithOffset = isIso8601WithOffset;
@@ -45,6 +47,26 @@ function isAfternoonPricesTomorrowRetryWindow(now = new Date()) {
 }
 function pricesTomorrowExpected(now = new Date()) {
     return now.getHours() >= 13;
+}
+function statisticsKeys(now = new Date()) {
+    const pad = (n) => String(n).padStart(2, "0");
+    const dateOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    return {
+        hourKey: `${dateOf(now)}T${pad(now.getHours())}`,
+        dayKey: dateOf(new Date(now.getTime() - 3_600_000)),
+    };
+}
+function statisticsScopeDue(now, last) {
+    const keys = statisticsKeys(now);
+    const shortDue = last.hourKey !== keys.hourKey;
+    const longDue = last.dayKey !== keys.dayKey;
+    if (shortDue && longDue) {
+        return "all";
+    }
+    if (shortDue) {
+        return "short";
+    }
+    return longDue ? "long" : undefined;
 }
 function pricesTomorrowStateNeedsFetch(jsonVal, now = new Date()) {
     const morgen = new Date(now);

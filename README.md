@@ -58,6 +58,8 @@ If you're not currently a Tibber user, I would greatly appreciate it if you coul
 
 ## Historical consumption and production
 
+Hours and days are refreshed once per hour, weeks, months and years once per day after 01:00 local time. All configured intervals are fetched once at adapter start.
+
 When daily historical consumption is enabled, the adapter writes `Homes.<HOME-ID>.Consumption.currentMonthConsumption`: the current calendar month's consumption in `kWh`, summed from Tibber's daily data. If fewer days are configured than the month already has, the value covers only those days.
 
 If production data is enabled, the adapter also writes `Homes.<HOME-ID>.Production.currentMonthProduction` (kWh) and `currentMonthProfit` from the daily production data, with the same day-count limitation.
@@ -77,6 +79,7 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 
 - (HombachC) BREAKING: unify timestamps - PricesToday/PricesTomorrow/PricesHistory.lastUpdate now ISO 8601 (UTC) instead of locale text (#1002, reported by Schimi1983)
 - (HombachC) calculator BlockStartFullHour/BlockEndFullHour now use the text role; existing objects are updated on start (#1002)
+- (HombachC) reduce Tibber API load: consumption/production statistics are now updated hourly (hour/day) and once a day (week/month/year) instead of every 15 minutes; all are still fetched on adapter start (#983)
 - (HombachC) reviewed and trimmed user documentation to match current adapter behavior
 
 ### 7.4.5 (2026-12-04)
