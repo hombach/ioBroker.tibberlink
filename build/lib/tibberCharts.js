@@ -18,8 +18,8 @@ class TibberCharts extends projectUtils_js_1.ProjectUtils {
     }
     async generateFlexChartJSON(homeID) {
         try {
-            const exPricesToday = JSON.parse(await this.getStateValue(`Homes.${homeID}.PricesToday.json`));
-            const exPricesTomorrow = JSON.parse(await this.getStateValue(`Homes.${homeID}.PricesTomorrow.json`));
+            const exPricesToday = parseJsonArray(await this.getStateValue(`Homes.${homeID}.PricesToday.json`));
+            const exPricesTomorrow = parseJsonArray(await this.getStateValue(`Homes.${homeID}.PricesTomorrow.json`));
             let mergedPrices = exPricesToday;
             if (exPricesTomorrow.length !== 0) {
                 mergedPrices = [...exPricesToday, ...exPricesTomorrow];
@@ -32,6 +32,10 @@ class TibberCharts extends projectUtils_js_1.ProjectUtils {
                     const priceTime = (0, date_fns_1.parseISO)(price.startsAt ?? "");
                     return (0, date_fns_1.isAfter)(priceTime, pastCutoff) && (0, date_fns_1.isBefore)(priceTime, futureCutoff);
                 });
+            }
+            if (mergedPrices.length === 0) {
+                this.adapter.log.debug(`[tibberCharts]: no price data yet for home ${homeID}, skip FlexChart generation`);
+                return;
             }
             const lastItem = mergedPrices[mergedPrices.length - 1];
             const lastStartsAt = new Date(lastItem.startsAt ?? "");
@@ -58,12 +62,15 @@ class TibberCharts extends projectUtils_js_1.ProjectUtils {
                         projectUtils_js_1.enCalcType.SmartBatteryBuffer,
                         projectUtils_js_1.enCalcType.SmartBatteryBufferLTF,
                     ];
-                    const filteredCalcChannels = this.adapter.config.CalculatorList.map((entry, index) => ({
+                    const calculatorList = Array.isArray(this.adapter.config.CalculatorList) ? this.adapter.config.CalculatorList : [];
+                    const filteredCalcChannels = calculatorList
+                        .map((entry, index) => ({
                         ...entry,
                         chChannelID: String(index),
                         markAreaY1: 0.15,
                         markAreaY2: 0.16,
-                    })).filter(entry => entry.chActive && entry.chHomeID === homeID && allowedTypes.includes(entry.chType));
+                    }))
+                        .filter(entry => entry.chActive && entry.chHomeID === homeID && allowedTypes.includes(entry.chType));
                     let calcChannelsData = "";
                     const maxVisibleY = Math.max(...mergedPrices.map(item => item.total ?? 0));
                     const maxMarkAreaY = maxVisibleY * 0.95;
@@ -142,6 +149,9 @@ class TibberCharts extends projectUtils_js_1.ProjectUtils {
 }
 exports.TibberCharts = TibberCharts;
 function parseCalculationOutput(value) {
+    return parseJsonArray(value);
+}
+function parseJsonArray(value) {
     if (typeof value !== "string" || value.trim() === "") {
         return [];
     }

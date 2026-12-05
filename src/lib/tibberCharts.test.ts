@@ -82,6 +82,74 @@ describe("TibberCharts – generateFlexChartJSON", () => {
 
 		assert.strictEqual(store.states[`Homes.${HOME}.PricesTotal.jsonFlexCharts`], undefined);
 	});
+
+	it("does not error when PricesToday is missing and tomorrow is empty (startup race with cut-offs)", async () => {
+		const { adapter, store } = createMockAdapter({
+			FlexGraphJSON: "%%seriesData%%",
+			FlexGraphPastCutOff: 24,
+			FlexGraphFutureCutOff: 36,
+			UseCalculator: false,
+			CalculatorList: [],
+		});
+		const errors: string[] = [];
+		const debugs: string[] = [];
+		adapter.log.error = (msg: string): void => {
+			errors.push(msg);
+		};
+		adapter.log.debug = (msg: string): void => {
+			debugs.push(msg);
+		};
+		// Typical start before the first price fetch: today not written yet, tomorrow already "[]"
+		injectState(store, `Homes.${HOME}.PricesTomorrow.json`, JSON.stringify([]));
+
+		const charts = new TibberCharts(adapter);
+		await charts.generateFlexChartJSONAllHomes([HOME_INFO]);
+		await drainMicrotasks();
+
+		assert.deepStrictEqual(errors, []);
+		assert.ok(debugs.some(msg => msg.includes("no price data yet")));
+		assert.strictEqual(store.states[`Homes.${HOME}.PricesTotal.jsonFlexCharts`], undefined);
+	});
+
+	it("does not error when PricesToday.json is the JSON value null", async () => {
+		const { adapter, store } = createMockAdapter({
+			FlexGraphJSON: "%%seriesData%%",
+			FlexGraphPastCutOff: 24,
+			FlexGraphFutureCutOff: 36,
+			UseCalculator: false,
+			CalculatorList: [],
+		});
+		const errors: string[] = [];
+		adapter.log.error = (msg: string): void => {
+			errors.push(msg);
+		};
+		injectState(store, `Homes.${HOME}.PricesToday.json`, "null");
+		injectState(store, `Homes.${HOME}.PricesTomorrow.json`, JSON.stringify([]));
+
+		const charts = new TibberCharts(adapter);
+		await charts.generateFlexChartJSONAllHomes([HOME_INFO]);
+		await drainMicrotasks();
+
+		assert.deepStrictEqual(errors, []);
+		assert.strictEqual(store.states[`Homes.${HOME}.PricesTotal.jsonFlexCharts`], undefined);
+	});
+
+	it("does not error when UseCalculator is on but CalculatorList is missing", async () => {
+		const { charts, store } = makeCharts({
+			FlexGraphJSON: "%%seriesData%%\n%%CalcChannelsData%%",
+			UseCalculator: true,
+			CalculatorList: undefined,
+		});
+		const errors: string[] = [];
+		(charts as unknown as { adapter: { log: { error: (m: string) => void } } }).adapter.log.error = m => errors.push(m);
+
+		await charts.generateFlexChartJSONAllHomes([HOME_INFO]);
+		await drainMicrotasks();
+
+		assert.deepStrictEqual(errors, []);
+		const result = store.states[`Homes.${HOME}.PricesTotal.jsonFlexCharts`] as string;
+		assert.ok(result.includes(`[{xAxis: ""}, {xAxis: ""}]`));
+	});
 });
 
 describe("TibberCharts – calculator channels on adapter start", () => {
