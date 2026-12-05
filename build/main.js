@@ -63,6 +63,8 @@ class Tibberlink extends utils.Adapter {
     cronList;
     afternoonPricesTomorrowTimer;
     pricesTomorrowCronRunning = false;
+    statisticsRunning = false;
+    statisticsRunKeys = {};
     homeInfoList = [];
     queryUrl = "";
     userAgent = "";
@@ -202,7 +204,7 @@ class Tibberlink extends utils.Adapter {
                 void tibberCalculator.startCalculatorTasks(false, true);
                 void this.jobPricesTodayLOOP(tibberAPICaller).then(ok => ok && this.refreshCalculatorAndCharts(tibberCalculator));
                 void this.jobPricesTomorrowLOOP(tibberAPICaller).then(ok => ok && this.refreshCalculatorAndCharts(tibberCalculator));
-                void tibberAPICaller.updateConsumptionAllHomes().then(() => tibberAPICaller.updateProductionAllHomes());
+                void this.runStatistics(tibberAPICaller, "all");
                 void this.tibberCharts.generateFlexChartJSONAllHomes(this.homeInfoList);
                 const jobCurrentPrice = cron_1.CronJob.from({
                     cronTime: "4 */15 * * * *",
@@ -211,7 +213,10 @@ class Tibberlink extends utils.Adapter {
                         await tibberCalculator.startCalculatorTasks();
                         void this.tibberCharts.generateFlexChartJSONAllHomes(this.homeInfoList);
                         await this.delay(this.getRandomDelay(2, 4));
-                        void tibberAPICaller.updateConsumptionAllHomes().then(() => tibberAPICaller.updateProductionAllHomes());
+                        const statisticsScope = (0, projectUtils_js_1.statisticsScopeDue)(new Date(), this.statisticsRunKeys);
+                        if (statisticsScope) {
+                            void this.runStatistics(tibberAPICaller, statisticsScope);
+                        }
                         void this.maybeScheduleAfternoonPricesTomorrowRetry(tibberAPICaller);
                     },
                     start: true,
@@ -475,6 +480,32 @@ class Tibberlink extends utils.Adapter {
             }
         }
         return okPrice;
+    }
+    async runStatistics(tibberAPICaller, scope) {
+        if (this.statisticsRunning) {
+            this.log.debug(`Statistics run (${scope}) skipped - previous run still active`);
+            return;
+        }
+        this.statisticsRunning = true;
+        try {
+            const keys = (0, projectUtils_js_1.statisticsKeys)();
+            const okConsumption = await tibberAPICaller.updateConsumptionAllHomes(scope);
+            const okProduction = await tibberAPICaller.updateProductionAllHomes(scope);
+            if (okConsumption && okProduction) {
+                if (scope !== "long") {
+                    this.statisticsRunKeys.hourKey = keys.hourKey;
+                }
+                if (scope !== "short") {
+                    this.statisticsRunKeys.dayKey = keys.dayKey;
+                }
+            }
+        }
+        catch (error) {
+            this.log.warn(`Statistics run (${scope}) failed: ${error.message}`);
+        }
+        finally {
+            this.statisticsRunning = false;
+        }
     }
     refreshCalculatorAndCharts(tibberCalculator) {
         void tibberCalculator.startCalculatorTasks();

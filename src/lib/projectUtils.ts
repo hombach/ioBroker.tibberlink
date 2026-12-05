@@ -79,6 +79,62 @@ export function pricesTomorrowExpected(now: Date = new Date()): boolean {
 }
 
 /**
+ * Which consumption/production statistics are fetched:
+ * - `short`: HOURLY and DAILY (refreshed every hour)
+ * - `long`: WEEKLY, MONTHLY and ANNUAL (refreshed once a day)
+ * - `all`: everything (adapter start, or both are due)
+ */
+export type StatsScope = "all" | "short" | "long";
+
+/** Bookkeeping of the last started statistics runs (see {@link statisticsScopeDue}). */
+export interface IStatsRunKeys {
+	/** local hour of the last "short" run, e.g. `2026-12-05T13` */
+	hourKey?: string;
+	/** local day (of one hour ago) of the last "long" run, e.g. `2026-12-05` */
+	dayKey?: string;
+}
+
+/**
+ * Keys that identify the current statistics period.
+ * The day key is the local date of one hour ago, so the daily run happens with the first run
+ * after 01:00 - Tibber delivers its hourly data with a delay, the last hour of the previous day
+ * is not available right after midnight.
+ *
+ * @param now - Reference time (defaults to now); injectable for tests.
+ * @returns hourKey (changes every full hour) and dayKey (changes at 01:00 local time).
+ */
+export function statisticsKeys(now: Date = new Date()): Required<IStatsRunKeys> {
+	const pad = (n: number): string => String(n).padStart(2, "0");
+	const dateOf = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+	return {
+		hourKey: `${dateOf(now)}T${pad(now.getHours())}`,
+		dayKey: dateOf(new Date(now.getTime() - 3_600_000)),
+	};
+}
+
+/**
+ * Decides which consumption/production statistics are due: HOURLY/DAILY once per hour,
+ * WEEKLY/MONTHLY/ANNUAL once per day. Tibber consumption data does not update in real time,
+ * so asking every 15 minutes only repeats requests.
+ *
+ * @param now - Reference time (defaults to now); injectable for tests.
+ * @param last - Keys of the last started runs; empty after adapter start without a run.
+ * @returns The scope that is due, or undefined if nothing is due.
+ */
+export function statisticsScopeDue(now: Date, last: IStatsRunKeys): StatsScope | undefined {
+	const keys = statisticsKeys(now);
+	const shortDue = last.hourKey !== keys.hourKey;
+	const longDue = last.dayKey !== keys.dayKey;
+	if (shortDue && longDue) {
+		return "all";
+	}
+	if (shortDue) {
+		return "short";
+	}
+	return longDue ? "long" : undefined;
+}
+
+/**
  * Whether a PricesTomorrow.json state value still needs a Tibber fetch.
  * Mirrors the skip rule in `updatePricesTomorrow`: filled when slot[2].startsAt is on/after tomorrow 00:00.
  *
