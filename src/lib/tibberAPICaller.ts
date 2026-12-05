@@ -13,12 +13,28 @@ import {
 	PriceRangeResolution,
 	type PriceResolution,
 } from "tibber-api";
-import { ProjectUtils, type IHomeInfo } from "./projectUtils.js";
+import { ProjectUtils, type IHomeInfo, type StatsScope } from "./projectUtils.js";
 
 /** Number of quarter-hour price slots on a regular day. */
 const PRICE_SLOTS_REGULAR_DAY = 96;
 /** Maximum number of quarter-hour price slots per day (DST fall-back day has 25 h = 100 slots). */
 const PRICE_SLOTS_MAX = 100;
+
+/**
+ * Whether a consumption/production resolution belongs to the requested statistics scope:
+ * HOURLY and DAILY are `short` (hourly refresh), WEEKLY, MONTHLY and ANNUAL are `long` (daily refresh).
+ *
+ * @param type - Energy resolution of the statistics.
+ * @param scope - Requested scope.
+ * @returns true if the resolution is part of the scope.
+ */
+export function isStatsResolutionInScope(type: EnergyResolution, scope: StatsScope): boolean {
+	if (scope === "all") {
+		return true;
+	}
+	const isShort = type === EnergyResolution.HOURLY || type === EnergyResolution.DAILY;
+	return scope === "short" ? isShort : !isShort;
+}
 
 /**
  * TibberAPICaller
@@ -459,9 +475,10 @@ export class TibberAPICaller extends ProjectUtils {
 	/**
 	 * updates historical consumption data of all homes
 	 *
-	 * @returns void - data will be written to ioBroker objects as JSON
+	 * @param scope - OPTIONAL: which resolutions to fetch, default `all` (adapter start); `short` = hour/day, `long` = week/month/year
+	 * @returns true if the data was fetched without error - data will be written to ioBroker objects as JSON
 	 */
-	async updateConsumptionAllHomes(): Promise<void> {
+	async updateConsumptionAllHomes(scope: StatsScope = "all"): Promise<boolean> {
 		try {
 			for (const home of this.adapter.config.HomesList) {
 				if (!home.statsActive || !home.homeID) {
@@ -502,6 +519,9 @@ export class TibberAPICaller extends ProjectUtils {
 					},
 				];
 				for (const { type, state, numCons, description } of resolutions) {
+					if (!isStatsResolutionInScope(type, scope)) {
+						continue;
+					}
 					if (numCons && numCons > 0) {
 						/* Obsolete stats again part of tibber-api
 						let consumption: IConsumption[];
@@ -534,10 +554,12 @@ export class TibberAPICaller extends ProjectUtils {
 						void this.checkAndSetValue(`Homes.${homeID}.Consumption.${state}`, `[]`);
 					}
 				}
-				this.adapter.log.debug(`[tibberAPICaller]: Got all consumption data from Tibber Server for home: ${homeID}`);
+				this.adapter.log.debug(`[tibberAPICaller]: Got consumption data (${scope}) from Tibber Server for home: ${homeID}`);
 			}
+			return true;
 		} catch (error: unknown) {
 			this.adapter.log.error(this.generateErrorMessage(error, `[tibberAPICaller]: pull of consumption data`));
+			return false;
 		}
 	}
 
@@ -635,11 +657,12 @@ export class TibberAPICaller extends ProjectUtils {
 	 * if production data is activated in the adapter configuration.
 	 * Uses the same resolutions and record counts as the consumption statistics.
 	 *
-	 * @returns void - data will be written to ioBroker objects as JSON
+	 * @param scope - OPTIONAL: which resolutions to fetch, default `all` (adapter start); `short` = hour/day, `long` = week/month/year
+	 * @returns true if the data was fetched without error (or production data is disabled) - data will be written to ioBroker objects as JSON
 	 */
-	async updateProductionAllHomes(): Promise<void> {
+	async updateProductionAllHomes(scope: StatsScope = "all"): Promise<boolean> {
 		if (!this.adapter.config.ProductionDataActive) {
-			return;
+			return true;
 		}
 		try {
 			for (const home of this.adapter.config.HomesList) {
@@ -655,6 +678,9 @@ export class TibberAPICaller extends ProjectUtils {
 					{ type: EnergyResolution.ANNUAL, state: `jsonAnnual`, numProd: home.numberConsAnnual, description: `year` },
 				];
 				for (const { type, state, numProd, description } of resolutions) {
+					if (!isStatsResolutionInScope(type, scope)) {
+						continue;
+					}
 					if (numProd && numProd > 0) {
 						const production: IProduction[] = this.fixConsumptionEndDates(await this.tibberQuery.getProduction(type, numProd, homeID), type);
 
@@ -685,10 +711,12 @@ export class TibberAPICaller extends ProjectUtils {
 						void this.checkAndSetValue(`Homes.${homeID}.Production.${state}`, `[]`);
 					}
 				}
-				this.adapter.log.debug(`[tibberAPICaller]: Got all production data from Tibber Server for home: ${homeID}`);
+				this.adapter.log.debug(`[tibberAPICaller]: Got production data (${scope}) from Tibber Server for home: ${homeID}`);
 			}
+			return true;
 		} catch (error: unknown) {
 			this.adapter.log.error(this.generateErrorMessage(error, `[tibberAPICaller]: pull of production data`));
+			return false;
 		}
 	}
 

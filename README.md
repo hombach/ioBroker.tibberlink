@@ -105,6 +105,7 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 
 - (HombachC) BREAKING: unify timestamps - PricesToday/PricesTomorrow/PricesHistory.lastUpdate now ISO 8601 (UTC) instead of locale text (#1002, reported by Schimi1983)
 - (HombachC) calculator BlockStartFullHour/BlockEndFullHour now use the text role; existing objects are updated on start (#1002)
+- (HombachC) reduce Tibber API load: consumption/production statistics are now updated hourly (hour/day) and once a day (week/month/year) instead of every 15 minutes; all are still fetched on adapter start (#983)
 
 ### 7.4.5 (2026-12-04)
 

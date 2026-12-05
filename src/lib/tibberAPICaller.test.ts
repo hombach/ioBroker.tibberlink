@@ -391,6 +391,32 @@ describe("TibberAPICaller – updateProductionAllHomes", () => {
 		assert.strictEqual(profitObj.common.unit, "EUR");
 	});
 
+	it("fetches only the resolutions of the requested scope", async () => {
+		const both = { ...home, numberConsHourly: 2, numberConsWeekly: 2, numberConsAnnual: 1 };
+		const { caller, calls } = makeProductionCaller({ HomesList: [both], ProductionDataActive: true });
+		await caller.updateProductionAllHomes("short");
+		assert.deepStrictEqual(
+			calls.map(c => c.resolution),
+			[EnergyResolution.HOURLY, EnergyResolution.DAILY],
+		);
+		calls.length = 0;
+		await caller.updateProductionAllHomes("long");
+		assert.deepStrictEqual(
+			calls.map(c => c.resolution),
+			[EnergyResolution.WEEKLY, EnergyResolution.ANNUAL],
+		);
+		calls.length = 0;
+		await caller.updateProductionAllHomes();
+		assert.strictEqual(calls.length, 4);
+	});
+
+	it("reports success and failure of the run", async () => {
+		const { caller } = makeProductionCaller({ HomesList: [home], ProductionDataActive: true });
+		assert.strictEqual(await caller.updateProductionAllHomes(), true);
+		caller.tibberQuery.getProduction = (): Promise<IProduction[]> => Promise.reject(new Error("boom"));
+		assert.strictEqual(await caller.updateProductionAllHomes(), false);
+	});
+
 	it("skips homes without statistics enabled", async () => {
 		const { caller, calls } = makeProductionCaller({ HomesList: [{ ...home, statsActive: false }], ProductionDataActive: true });
 		await caller.updateProductionAllHomes();
