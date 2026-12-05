@@ -20,6 +20,8 @@
 	"LBL_TibberClientSecret": "Tibber Data API Client Secret",
 	"LBL_TibberDataApiInterval": "Poll-interval (minuten)",
 	"LBL_UseCalculator": "Gebruik automatiseringscalculatorkanalen",
+	"LBL_CalculatorResendOutputs": "Uitgangen bij elke run opnieuw verzenden",
+	"HLP_CalculatorResendOutputs": "Uit (aanbevolen): een uitgang wordt alleen geschreven als de waarde verandert. Inschakelen als een apparaat het commando elke 15 minuten opnieuw nodig heeft, ook als er niets veranderd is.",
 	"LBL_VehiclesTab": "Voertuigen en laders",
 	"LBL_calculatorhelp1": "Kanalen kunnen worden geactiveerd of gedeactiveerd op basis van een overeenkomstige benoemde status.",
 	"LBL_calculatorhelp10": "'Beste urenblok': Geeft 'JA' weer tijdens het meest kosteneffectieve urenblok, met de duur gespecificeerd in het object 'AmountHours'.",

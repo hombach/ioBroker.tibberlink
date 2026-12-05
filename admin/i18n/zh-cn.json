@@ -20,6 +20,8 @@
 	"LBL_TibberClientSecret": "Tibber Data API 客户端密钥",
 	"LBL_TibberDataApiInterval": "轮询间隔（分钟）",
 	"LBL_UseCalculator": "使用自动化计算器通道",
+	"LBL_CalculatorResendOutputs": "每次运行时重新发送输出",
+	"HLP_CalculatorResendOutputs": "关闭（推荐）：仅当输出值发生变化时才写入。如果设备即使没有变化也需要每 15 分钟重新接收命令，请开启。",
 	"LBL_VehiclesTab": "车辆与充电器",
 	"LBL_calculatorhelp1": "可以根据相应的命名状态来激活或停用通道。",
 	"LBL_calculatorhelp10": "“最佳时间块”：在最具成本效益的时间块内输出“YES”，持续时间在“AmountHours”对象中指定。",

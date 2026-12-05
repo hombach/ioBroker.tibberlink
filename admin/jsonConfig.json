@@ -544,6 +544,18 @@
 					"lg": 12,
 					"xl": 12
 				},
+				"CalculatorResendOutputs": {
+					"type": "checkbox",
+					"label": "LBL_CalculatorResendOutputs",
+					"help": "HLP_CalculatorResendOutputs",
+					"hidden": "!data.UseCalculator",
+					"default": false,
+					"xs": 12,
+					"sm": 12,
+					"md": 12,
+					"lg": 12,
+					"xl": 12
+				},
 
 				"CalculatorList": {
 					"type": "accordion",

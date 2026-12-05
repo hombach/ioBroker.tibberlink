@@ -9,7 +9,7 @@ The Calculator adds price-based automation on top of the Tibber connection. Each
   <img src="calculatorStates.png" width="938" alt="Calculator States">
 - Choose a type in the settings. Available types: **best cost**, **best single hours**, **best hours block**, **best percentage**, **smart battery buffer**, and a Limited Time Frame (LTF) variant of each.
 - Select the output state(s) in the settings tab, for example `0_userdata.0.example_state`. If none is selected, the adapter creates an internal state in the channel folder.
-- The values written to the output are set in "value YES" and "value NO" (boolean, number or text). The calculator is re-evaluated on every 15-minute price slot.
+- The values written to the output are set in "value YES" and "value NO" (boolean, number or text). The calculator is re-evaluated on every 15-minute price slot. An output is only written when its value changes or the last command was not confirmed by the device. If a device needs the command again on every run (keep-alive), enable **Resend outputs on every run** in the calculator settings.
 
 ## Outputs
 

@@ -701,7 +701,7 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                     .sort((a, b) => new Date(a.startsAt ?? 0).getTime() - new Date(b.startsAt ?? 0).getTime());
                 void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.OutputJSON`, JSON.stringify(jsonOutput, null, 2), true);
             }
-            this.setChannelOutStates(channel, valueToSet);
+            await this.setChannelOutStates(channel, valueToSet);
         }
         catch (error) {
             this.adapter.log.warn(this.generateErrorMessage(error, `execute calculator for ${(0, projectUtils_js_1.getCalcTypeDescription)(channelConfig.chType)} in channel ${channel}`));
@@ -765,7 +765,7 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                     .sort((a, b) => new Date(a.startsAt ?? 0).getTime() - new Date(b.startsAt ?? 0).getTime());
                 void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.OutputJSON`, JSON.stringify(jsonOutput, null, 2), true);
             }
-            this.setChannelOutStates(channel, valueToSet);
+            await this.setChannelOutStates(channel, valueToSet);
         }
         catch (error) {
             this.adapter.log.warn(this.generateErrorMessage(error, `execute calculator for ${(0, projectUtils_js_1.getCalcTypeDescription)(channelConfig.chType)} in channel ${channel}`));
@@ -860,7 +860,7 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                 void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.BlockEndFullHour`, (0, date_fns_1.format)((0, date_fns_1.addMinutes)(endDate, 15), "H"), true);
                 void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.BlockEnd`, (0, date_fns_1.format)((0, date_fns_1.addMinutes)(endDate, 15), "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"), true);
             }
-            this.setChannelOutStates(channel, valueToSet);
+            await this.setChannelOutStates(channel, valueToSet);
         }
         catch (error) {
             this.adapter.log.warn(this.generateErrorMessage(error, `execute calculator for ${(0, projectUtils_js_1.getCalcTypeDescription)(channelConfig.chType)} in channel ${channel}`));
@@ -1016,7 +1016,7 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                 const cheapAverage = cheapTotalSum / cheapTimeSlots.length;
                 return cheapAverage * efficiencyLoss;
             }
-            this.setChannelOutStates(channel, valueToSet, valueToSet2);
+            await this.setChannelOutStates(channel, valueToSet, valueToSet2);
         }
         catch (error) {
             this.adapter.log.warn(this.generateErrorMessage(error, `execute calculator for ${(0, projectUtils_js_1.getCalcTypeDescription)(channelConfig.chType)} in channel ${channel}`));
@@ -1073,36 +1073,42 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                     .sort((a, b) => new Date(a.startsAt ?? 0).getTime() - new Date(b.startsAt ?? 0).getTime());
                 void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.OutputJSON`, JSON.stringify(jsonOutput, null, 2), true);
             }
-            this.setChannelOutStates(channel, valueToSet);
+            await this.setChannelOutStates(channel, valueToSet);
         }
         catch (error) {
             this.adapter.log.warn(this.generateErrorMessage(error, `execute calculator for ${(0, projectUtils_js_1.getCalcTypeDescription)(channelConfig.chType)} in channel ${channel}`));
         }
     }
-    setChannelOutStates(channel, valueToSet, valueToSet2 = `EMPTY`) {
-        let sOutState = ``;
+    async setChannelOutStates(channel, valueToSet, valueToSet2 = `EMPTY`) {
         const channelConfig = this.adapter.config.CalculatorList[channel];
-        if (channelConfig?.chTargetState?.length > 10 && !channelConfig.chTargetState.startsWith("choose your state to drive")) {
-            sOutState = channelConfig.chTargetState;
-            void this.adapter.setForeignStateAsync(sOutState, convertValue(valueToSet));
+        const isCustom = (target) => (target?.length ?? 0) > 10 && !target.startsWith("choose your state to drive");
+        const foreign = isCustom(channelConfig?.chTargetState);
+        const sOutState = foreign ? channelConfig.chTargetState : `Homes.${channelConfig.chHomeID}.Calculations.${channel}.Output`;
+        await this.writeIfChanged(channel, sOutState, convertValue(valueToSet), foreign);
+        if (valueToSet2 != `EMPTY`) {
+            const foreign2 = isCustom(channelConfig?.chTargetState2);
+            const sOutState2 = foreign2 ? channelConfig.chTargetState2 : `Homes.${channelConfig.chHomeID}.Calculations.${channel}.Output2`;
+            await this.writeIfChanged(channel, sOutState2, convertValue(valueToSet2), foreign2);
+        }
+    }
+    async writeIfChanged(channel, id, value, foreign) {
+        try {
+            const resend = this.adapter.config.CalculatorResendOutputs === true;
+            const current = resend ? null : foreign ? await this.adapter.getForeignStateAsync(id) : await this.adapter.getStateAsync(id);
+            if (current && current.ack && current.val === value) {
+                this.adapter.log.debug(`[tibberCalculator]: channel ${channel} - state ${id} already ${String(value)}, not written again`);
+                return;
+            }
+        }
+        catch {
+        }
+        if (foreign) {
+            await this.adapter.setForeignStateAsync(id, value);
         }
         else {
-            sOutState = `Homes.${channelConfig.chHomeID}.Calculations.${channel}.Output`;
-            void this.adapter.setState(sOutState, convertValue(valueToSet), true);
+            await this.adapter.setState(id, value, true);
         }
-        this.adapter.log.debug(`[tibberCalculator]: channel ${channel} - ${(0, projectUtils_js_1.getCalcTypeDescription)(channelConfig.chType)}; setting state: ${sOutState} to ${valueToSet}`);
-        if (valueToSet2 != `EMPTY`) {
-            sOutState = ``;
-            if (channelConfig?.chTargetState2?.length > 10 && !channelConfig.chTargetState2.startsWith("choose your state to drive")) {
-                sOutState = channelConfig.chTargetState2;
-                void this.adapter.setForeignStateAsync(sOutState, convertValue(valueToSet2));
-            }
-            else {
-                sOutState = `Homes.${channelConfig.chHomeID}.Calculations.${channel}.Output2`;
-                void this.adapter.setState(sOutState, convertValue(valueToSet2), true);
-            }
-            this.adapter.log.debug(`[tibberCalculator]: channel ${channel} - ${(0, projectUtils_js_1.getCalcTypeDescription)(channelConfig.chType)}; setting state 2: ${sOutState} to ${valueToSet2}`);
-        }
+        this.adapter.log.debug(`[tibberCalculator]: channel ${channel} - setting state: ${id} to ${String(value)}`);
     }
     logInvalidPriceJson(stateName) {
         return (reason) => this.adapter.log.debug(`[tibberCalculator]: ${stateName}.json ignored - ${reason}`);

@@ -47,6 +47,8 @@ declare global {
 			FeedConfigCurrentL3: boolean;
 			FeedConfigSignalStrength: boolean;
 			UseCalculator: boolean;
+			/** Resend calculator outputs on every run, even if the confirmed value did not change (keep-alive). */
+			CalculatorResendOutputs: boolean;
 			UseLocalPulseData: boolean;
 			CalculatorList: [
 				{
