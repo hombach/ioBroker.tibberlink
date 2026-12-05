@@ -101,6 +101,11 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+
+- (HombachC) BREAKING: unify timestamps - PricesToday/PricesTomorrow/PricesHistory.lastUpdate now ISO 8601 (UTC) instead of locale text (#1002, reported by Schimi1983)
+- (HombachC) calculator BlockStartFullHour/BlockEndFullHour now use the text role; existing objects are updated on start (#1002)
+
 ### 7.4.5 (2026-12-04)
 
 - (HombachC) tomorrow's prices are now first requested at a random time between 13:01 and 13:04 (was 13:00-13:02), as asked by the Tibber API guide; the afternoon retry no longer runs in parallel to it

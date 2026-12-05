@@ -216,6 +216,9 @@ export function getOfficialStateRole(stateId: string, commonType?: string, names
 	if (/^Homes\.[^.]+\.Prices(Today|Tomorrow|History)\.lastUpdate$/.test(id)) {
 		return "date";
 	}
+	if (/^Homes\.[^.]+\.Calculations\.\d+\.Block(Start|End)FullHour$/.test(id)) {
+		return "text";
+	}
 	const pulseMeasure = id.match(/^LocalPulse\.\d+\.([^.]+)$/);
 	if (pulseMeasure) {
 		return getObisStateRole(pulseMeasure[1]);
