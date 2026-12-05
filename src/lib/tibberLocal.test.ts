@@ -531,8 +531,10 @@ describe("official state roles (#984)", () => {
 		assert.strictEqual(getOfficialStateRole("Homes.abc.PricesToday.lastUpdate", "string"), "date");
 		assert.strictEqual(getOfficialStateRole("tibberlink.0.Homes.abc.PricesTomorrow.lastUpdate", "string", "tibberlink.0"), "date");
 		assert.strictEqual(getOfficialStateRole("Homes.abc.PricesHistory.lastUpdate", "string"), "date");
-		// Date.toString() stays the value format; official `date` accepts any string parsable by new Date()
-		assert.ok(!Number.isNaN(new Date(new Date().toString()).getTime()));
+		assert.strictEqual(getOfficialStateRole("Homes.abc.Calculations.0.BlockStartFullHour", "string"), "text");
+		assert.strictEqual(getOfficialStateRole("tibberlink.0.Homes.abc.Calculations.2.BlockEndFullHour", "string", "tibberlink.0"), "text");
+		// lastUpdate is written as ISO-8601; official `date` (string) must be parsable by new Date()
+		assert.ok(!Number.isNaN(new Date(new Date().toISOString()).getTime()));
 
 		assert.strictEqual(getOfficialStateRole("Homes.abc.Address.Latitude", "string"), undefined);
 		assert.strictEqual(getOfficialStateRole("Homes.abc.Address.Longitude", "string"), undefined);
@@ -597,6 +599,11 @@ describe("official state roles (#984)", () => {
 				common: { name: "lastUpdate", type: "string", role: "text", read: true, write: false },
 				native: {},
 			},
+			"tibberlink.0.Homes.abc.Calculations.0.BlockStartFullHour": {
+				type: "state",
+				common: { name: "BlockStartFullHour", type: "string", role: "value", read: true, write: false },
+				native: {},
+			},
 			"tibberlink.0.Homes.abc.Address.Latitude": {
 				type: "state",
 				common: { name: "Latitude", type: "string", role: "text", read: true, write: false },
@@ -622,10 +629,15 @@ describe("official state roles (#984)", () => {
 			},
 		};
 		const updated = await migrateOfficialStateRoles(adapter as unknown as import("@iobroker/adapter-core").AdapterInstance);
-		assert.strictEqual(updated, 3);
+		assert.strictEqual(updated, 4);
 		assert.deepStrictEqual(
 			calls.map(c => c.id).sort(),
-			["Homes.abc.PricesToday.lastUpdate", "LocalPulse.0.Power", "LocalPulse.0.PulseInfo.node.node_uptime_ms"],
+			[
+				"Homes.abc.Calculations.0.BlockStartFullHour",
+				"Homes.abc.PricesToday.lastUpdate",
+				"LocalPulse.0.Power",
+				"LocalPulse.0.PulseInfo.node.node_uptime_ms",
+			],
 		);
 		assert.deepStrictEqual(
 			calls.find(c => c.id === "LocalPulse.0.Power")?.obj,
@@ -639,7 +651,11 @@ describe("official state roles (#984)", () => {
 			calls.find(c => c.id === "Homes.abc.PricesToday.lastUpdate")?.obj,
 			{ common: { role: "date" } },
 		);
-		assert.ok(logs.some(l => l.level === "info" && l.msg.includes("3 existing object")));
+		assert.deepStrictEqual(
+			calls.find(c => c.id === "Homes.abc.Calculations.0.BlockStartFullHour")?.obj,
+			{ common: { role: "text" } },
+		);
+		assert.ok(logs.some(l => l.level === "info" && l.msg.includes("4 existing object")));
 	});
 
 	it("does not call extendObject when every mapped role already matches", async () => {

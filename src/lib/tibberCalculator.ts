@@ -783,7 +783,7 @@ export class TibberCalculator extends ProjectUtils {
 				`Homes.${homeId}.Calculations.${channel}.BlockStartFullHour`,
 				`-`,
 				`first quarter hour of determined block`,
-				`value`,
+				`text`,
 				false,
 				false,
 			);
@@ -813,7 +813,7 @@ export class TibberCalculator extends ProjectUtils {
 				`Homes.${homeId}.Calculations.${channel}.BlockEndFullHour`,
 				`-`,
 				`end full hour of determined block`,
-				`value`,
+				`text`,
 				false,
 				false,
 			);

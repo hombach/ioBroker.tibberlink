@@ -485,7 +485,7 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
     async setup_chBlockStartFullHour(homeId, channel, delMode = false) {
         try {
             const channelConfig = this.adapter.config.CalculatorList[channel];
-            await this.checkAndSetValue(`Homes.${homeId}.Calculations.${channel}.BlockStartFullHour`, `-`, `first quarter hour of determined block`, `value`, false, false);
+            await this.checkAndSetValue(`Homes.${homeId}.Calculations.${channel}.BlockStartFullHour`, `-`, `first quarter hour of determined block`, `text`, false, false);
             if (!delMode) {
                 this.adapter.log.debug(`[tibberCalculator]: setup output state BlockStartFullHour in home: ${homeId} - channel: ${channel}-${channelConfig.chName}`);
             }
@@ -497,7 +497,7 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
     async setup_chBlockEndFullHour(homeId, channel, delMode = false) {
         try {
             const channelConfig = this.adapter.config.CalculatorList[channel];
-            await this.checkAndSetValue(`Homes.${homeId}.Calculations.${channel}.BlockEndFullHour`, `-`, `end full hour of determined block`, `value`, false, false);
+            await this.checkAndSetValue(`Homes.${homeId}.Calculations.${channel}.BlockEndFullHour`, `-`, `end full hour of determined block`, `text`, false, false);
             if (!delMode) {
                 this.adapter.log.debug(`[tibberCalculator]: setup output state BlockEndFullHour in home: ${homeId} - channel: ${channel}-${channelConfig.chName}`);
             }
