@@ -7,7 +7,7 @@ marq24 provides an excellent step-by-step description of how to do this (for his
 
 📖 **[Tibber Bridge preparation guide](https://github.com/marq24/ha-tibber-pulse-local/blob/main/preparation.md)** (see also the [project overview](https://github.com/marq24/ha-tibber-pulse-local)).
 
-If everything works correctly, the meter data will be written to ioBroker states every 2 seconds.
+If everything works correctly, the meter data is written to ioBroker states at the configured poll interval (default 2 seconds).
 
 
 ## Bridge firmware endpoints

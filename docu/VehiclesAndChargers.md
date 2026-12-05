@@ -51,7 +51,7 @@ If the log shows `initialization failed: HTTP 400 …` after you paste the auth 
 - **Use only the authorization URL the adapter logs.** It contains the PKCE parameters the adapter expects. A self-built authorize URL (different `code_challenge`) will always fail the exchange. On a failed exchange the adapter re-logs this URL as a warning so you can restart the flow directly.
 - **Redirect URI must be exactly `http://localhost/`** (with trailing slash), matching the value registered for the client.
 
-The adapter now logs the actual Tibber error response (status + body, e.g. `invalid_grant`) instead of only "Request failed with status code 400", so the log tells you which of the above applies.
+On a failed exchange the log includes the Tibber error response (status + body, e.g. `invalid_grant`), not only "Request failed with status code 400".
 
 ## Available States
 
