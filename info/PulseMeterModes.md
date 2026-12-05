@@ -2,10 +2,11 @@
 
 Reference notes for the local Pulse telegram parsing in [`src/lib/tibberLocal.ts`](../src/lib/tibberLocal.ts).
 
-When the adapter polls the Tibber Bridge locally (`/metrics.json`), the Bridge reports a numeric
-`meter_mode` in its `node_status` block. This value tells the Bridge (and the adapter) how the attached
-grid meter encodes its telegram. The adapter reads it into `this.meterMode` and routes the raw HEX payload
-to the matching parser.
+When the adapter polls the Tibber Bridge locally, it tries `/node_metrics.json` first (firmware ≥1794)
+and falls back to `/metrics.json`. The Bridge reports a numeric `meter_mode` in the `node` object (newer
+firmware) or in `node_status` (legacy). This value tells the adapter how the attached grid meter encodes
+its telegram. The adapter reads it into `this.meterMode` and routes the raw HEX payload to the matching
+parser.
 
 There are two fundamentally different telegram encodings:
 
