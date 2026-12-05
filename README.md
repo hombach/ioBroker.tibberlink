@@ -75,8 +75,7 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
-
-### **WORK IN PROGRESS**
+### 7.5.0 (2026-12-05)
 
 - (HombachC) BREAKING: unify timestamps - PricesToday/PricesTomorrow/PricesHistory.lastUpdate now ISO 8601 (UTC) instead of locale text (#1002, reported by Schimi1983)
 - (HombachC) calculator BlockStartFullHour/BlockEndFullHour now use the text role; existing objects are updated on start (#1002)
@@ -124,13 +123,6 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 - (Schimi1983) fixed calculator output values like "12abc" or "12:00" being converted to numbers
 - (Schimi1983) fixed calculator error when price states are still empty after the first start
 - (Schimi1983) **Attention:** calculator StartTime/StopTime now require a time zone (e.g. "+01:00" or "Z"), as the warning and the calculator documentation already stated. Values without time zone (e.g. "2025-01-01T12:00:00.000") are no longer accepted - please add the offset in your scripts or VIS
-- (HombachC) updated dependencies
-
-### 7.4.1 (2026-11-11)
-
-- (HombachC) added optional historical production (grid feed-in) data incl. profit as Homes.<id>.Production.\* (JSON per resolution, current month production and profit) based on tibber-api 6 getProduction - disabled by default
-- (HombachC) added optional price history: hourly prices of the last N days (1-31, default 7) as Homes.<id>.PricesHistory.\* (JSON, average, minimum, maximum) based on tibber-api 6 getEnergyPriceRange - disabled by default
-- (HombachC) updated iobroker/testing
 - (HombachC) updated dependencies
 
 ### Old Changes see [CHANGELOG OLD](CHANGELOG_OLD.md)
