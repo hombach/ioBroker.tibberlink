@@ -100,6 +100,46 @@
         "condition": {
           "operand": "and",
           "rules": [
+            "oldVersion<7.5.0",
+            "newVersion>=7.5.0"
+          ]
+        },
+        "title": {
+          "en": "Important notice!",
+          "de": "Wichtiger Hinweis!",
+          "ru": "Важное замечание!",
+          "pt": "Notícia importante!",
+          "nl": "Belangrijke mededeling!",
+          "fr": "Avis important!",
+          "it": "Avviso IMPORTANTE!",
+          "es": "Noticia importante!",
+          "pl": "Ważna uwaga!",
+          "uk": "Погода!",
+          "zh-cn": "重要通知!"
+        },
+        "text": {
+          "en": "The adapter timestamps have been unified. The states PricesToday.lastUpdate, PricesTomorrow.lastUpdate and PricesHistory.lastUpdate now use ISO 8601 format in UTC (e.g. 2026-12-05T09:40:49.123Z), like the other timestamp states of the adapter, instead of the previous locale-dependent text. Scripts or visualizations that parse or display the old text must be adjusted.",
+          "de": "Achtung: Die Zeitstempel des Adapters wurden vereinheitlicht. Die Datenpunkte PricesToday.lastUpdate, PricesTomorrow.lastUpdate und PricesHistory.lastUpdate verwenden jetzt das ISO-8601-Format in UTC (z. B. 2026-12-05T09:40:49.123Z), wie die anderen Zeitstempel-Datenpunkte des Adapters, und nicht mehr den bisherigen, von der Systemsprache abhängigen Text. Skripte oder Visualisierungen, die den alten Text auswerten oder anzeigen, müssen angepasst werden.",
+          "ru": "Временные метки адаптера были унифицированы. Состояния PricesToday.lastUpdate, PricesTomorrow.lastUpdate и PricesHistory.lastUpdate теперь используют формат ISO 8601 в UTC (например, 2026-12-05T09:40:49.123Z), как и другие состояния с временными метками адаптера, а не прежний текст в локальном формате. Скрипты или визуализации, которые разбирают или отображают старый текст, необходимо скорректировать.",
+          "pt": "Os carimbos de data/hora do adaptador foram unificados. Os estados PricesToday.lastUpdate, PricesTomorrow.lastUpdate e PricesHistory.lastUpdate agora usam o formato ISO 8601 em UTC (p. ex. 2026-12-05T09:40:49.123Z), como os outros estados de data/hora do adaptador, em vez do texto anterior dependente do idioma. Scripts ou visualizações que analisam ou exibem o texto antigo devem ser ajustados.",
+          "nl": "De tijdstempels van de adapter zijn gestandaardiseerd. De states PricesToday.lastUpdate, PricesTomorrow.lastUpdate en PricesHistory.lastUpdate gebruiken nu het ISO 8601-formaat in UTC (bijv. 2026-12-05T09:40:49.123Z), net als de andere tijdstempel-states van de adapter, en niet meer de eerdere, van de locale afhankelijke tekst. Scripts of visualisaties die de oude tekst parseren of weergeven, moeten worden aangepast.",
+          "fr": "Les horodatages de l'adaptateur ont été unifiés. Les états PricesToday.lastUpdate, PricesTomorrow.lastUpdate et PricesHistory.lastUpdate utilisent désormais le format ISO 8601 en UTC (p. ex. 2026-12-05T09:40:49.123Z), comme les autres états d'horodatage de l'adaptateur, et non plus le texte dépendant de la locale. Les scripts ou visualisations qui analysent ou affichent l'ancien texte doivent être adaptés.",
+          "it": "I timestamp dell'adattatore sono stati unificati. Gli stati PricesToday.lastUpdate, PricesTomorrow.lastUpdate e PricesHistory.lastUpdate ora usano il formato ISO 8601 in UTC (es. 2026-12-05T09:40:49.123Z), come gli altri stati di timestamp dell'adattatore, e non più il precedente testo dipendente dalle impostazioni locali. Gli script o le visualizzazioni che analizzano o mostrano il vecchio testo devono essere aggiornati.",
+          "es": "Las marcas de tiempo del adaptador se han unificado. Los estados PricesToday.lastUpdate, PricesTomorrow.lastUpdate y PricesHistory.lastUpdate ahora usan el formato ISO 8601 en UTC (p. ej. 2026-12-05T09:40:49.123Z), como los demás estados de fecha y hora del adaptador, en lugar del texto anterior dependiente del idioma. Los scripts o visualizaciones que analicen o muestren el texto antiguo deben ajustarse.",
+          "pl": "Znaczniki czasu adaptera zostały ujednolicone. Stany PricesToday.lastUpdate, PricesTomorrow.lastUpdate i PricesHistory.lastUpdate używają teraz formatu ISO 8601 w UTC (np. 2026-12-05T09:40:49.123Z), tak jak inne stany znaczników czasu adaptera, zamiast poprzedniego tekstu zależnego od ustawień regionalnych. Skrypty lub wizualizacje, które parsują lub wyświetlają stary tekst, należy dostosować.",
+          "uk": "Позначки часу адаптера уніфіковано. Стани PricesToday.lastUpdate, PricesTomorrow.lastUpdate і PricesHistory.lastUpdate тепер використовують формат ISO 8601 у UTC (наприклад, 2026-12-05T09:40:49.123Z), як і інші стани з позначками часу адаптера, а не попередній текст, що залежить від локалі. Скрипти або візуалізації, які розбирають або відображають старий текст, потрібно скоригувати.",
+          "zh-cn": "适配器的时间戳已统一。状态 PricesToday.lastUpdate、PricesTomorrow.lastUpdate 和 PricesHistory.lastUpdate 现在使用 UTC 的 ISO 8601 格式（例如 2026-12-05T09:40:49.123Z），与适配器的其他时间戳状态一致，不再使用之前依赖系统区域设置的文本。解析或显示旧文本的脚本或可视化界面必须进行相应调整。"
+        },
+        "level": "warn",
+        "buttons": [
+          "agree",
+          "cancel"
+        ]
+      },
+      {
+        "condition": {
+          "operand": "and",
+          "rules": [
             "oldVersion<6.1.0",
             "newVersion>=6.1.0"
           ]

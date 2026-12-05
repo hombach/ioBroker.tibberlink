@@ -103,7 +103,8 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 -->
 ### **WORK IN PROGRESS**
 
-- (HombachC) PricesToday/Tomorrow/History.lastUpdate now store an ISO timestamp instead of locale-dependent date text, so the date role can be parsed reliably; calculator BlockStartFullHour/BlockEndFullHour now use the text role; existing objects are updated on start
+- (HombachC) BREAKING: unify timestamps - PricesToday/PricesTomorrow/PricesHistory.lastUpdate now ISO 8601 (UTC) instead of locale text (#1002, reported by Schimi1983)
+- (HombachC) calculator BlockStartFullHour/BlockEndFullHour now use the text role; existing objects are updated on start (#1002)
 
 ### 7.4.5 (2026-12-04)
 
