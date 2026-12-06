@@ -1079,6 +1079,34 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
             this.adapter.log.warn(this.generateErrorMessage(error, `execute calculator for ${(0, projectUtils_js_1.getCalcTypeDescription)(channelConfig.chType)} in channel ${channel}`));
         }
     }
+    async deleteRemovedChannels(homeIds) {
+        const list = this.adapter.config.CalculatorList ?? [];
+        for (const homeId of homeIds) {
+            const prefix = `${this.adapter.namespace}.Homes.${homeId}.Calculations.`;
+            const channels = new Set();
+            try {
+                for (const type of ["channel", "state"]) {
+                    const view = await this.adapter.getObjectViewAsync("system", type, { startkey: prefix, endkey: `${prefix}\u9999` });
+                    for (const row of view?.rows ?? []) {
+                        const index = Number(row.id.slice(prefix.length).split(".")[0]);
+                        if (Number.isInteger(index) && index >= 0) {
+                            channels.add(index);
+                        }
+                    }
+                }
+                for (const index of channels) {
+                    if (index < list.length && list[index]?.chHomeID === homeId) {
+                        continue;
+                    }
+                    await this.adapter.delObjectAsync(`Homes.${homeId}.Calculations.${index}`, { recursive: true });
+                    this.adapter.log.info(`[tibberCalculator]: removed states of calculator channel ${index} (no longer configured for this home)`);
+                }
+            }
+            catch (error) {
+                this.adapter.log.warn(this.generateErrorMessage(error, `removal of deleted calculator channels`));
+            }
+        }
+    }
     async setChannelOutStates(channel, valueToSet, valueToSet2 = `EMPTY`) {
         const channelConfig = this.adapter.config.CalculatorList[channel];
         const isCustom = (target) => (target?.length ?? 0) > 10 && !target.startsWith("choose your state to drive");
