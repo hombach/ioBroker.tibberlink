@@ -1080,7 +1080,12 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
         }
     }
     async deleteRemovedChannels(homeIds) {
-        const list = this.adapter.config.CalculatorList ?? [];
+        const rawList = this.adapter.config.CalculatorList;
+        if (rawList != null && !Array.isArray(rawList)) {
+            this.adapter.log.warn(`[tibberCalculator]: CalculatorList is not an array (${typeof rawList}); skipping removal of deleted calculator channels to avoid deleting existing states`);
+            return;
+        }
+        const list = rawList ?? [];
         for (const homeId of homeIds) {
             const prefix = `${this.adapter.namespace}.Homes.${homeId}.Calculations.`;
             const channels = new Set();
