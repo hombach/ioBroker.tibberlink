@@ -58,4 +58,18 @@ describe("TibberCalculator – states of removed channels are deleted", () => {
 		await new TibberCalculator(adapter).deleteRemovedChannels([H1]);
 		assert.ok(store.objects[`Homes.${H1}.PricesToday.json`]);
 	});
+
+	it("does not delete channels when CalculatorList is a non-array value", async () => {
+		const { adapter, store } = createMockAdapter({ CalculatorList: { chHomeID: H1 } });
+		addChannel(store.objects, H1, 0);
+		const warnings: string[] = [];
+		adapter.log.warn = (msg: string): void => {
+			warnings.push(msg);
+		};
+		await new TibberCalculator(adapter).deleteRemovedChannels([H1]);
+		assert.ok(store.objects[`Homes.${H1}.Calculations.0.Active`]);
+		assert.ok(store.objects[`Homes.${H1}.Calculations.0`]);
+		assert.strictEqual(warnings.length, 1);
+		assert.match(warnings[0], /CalculatorList is not an array/);
+	});
 });

@@ -1708,11 +1708,22 @@ export class TibberCalculator extends ProjectUtils {
 	 * number is beyond the end of `CalculatorList`, or that now belong to another home. Without this, removed
 	 * channels stayed in the object tree forever.
 	 *
+	 * `CalculatorList` missing (`null`/`undefined`) is treated as an empty list, so leftover channels are
+	 * deleted. A present but non-array value is treated as a corrupted config: cleanup is skipped and a
+	 * warning is logged, so existing channel states are not deleted by accident.
+	 *
 	 * @param homeIds - IDs of all homes of this instance.
-	 * @returns Resolves when all obsolete channels have been deleted.
+	 * @returns Resolves when all obsolete channels have been deleted, or immediately if cleanup is skipped.
 	 */
 	async deleteRemovedChannels(homeIds: string[]): Promise<void> {
-		const list = this.adapter.config.CalculatorList ?? [];
+		const rawList = this.adapter.config.CalculatorList;
+		if (rawList != null && !Array.isArray(rawList)) {
+			this.adapter.log.warn(
+				`[tibberCalculator]: CalculatorList is not an array (${typeof rawList}); skipping removal of deleted calculator channels to avoid deleting existing states`,
+			);
+			return;
+		}
+		const list = rawList ?? [];
 		for (const homeId of homeIds) {
 			const prefix = `${this.adapter.namespace}.Homes.${homeId}.Calculations.`;
 			const channels = new Set<number>();
