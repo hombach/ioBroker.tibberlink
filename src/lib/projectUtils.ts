@@ -296,8 +296,9 @@ export class ProjectUtils {
 	}
 
 	/**
-	 * Deletes an object (optionally with all children) and forgets it in the cache of known objects, so it is
-	 * created again on the next write. Always use this instead of adapter.delObjectAsync().
+	 * Deletes an object (with all children when `{ recursive: true }` is passed) and forgets it in the cache of
+	 * known objects, so it is created again on the next write. The cache always forgets all children (`<id>.*`)
+	 * as well, independent of `recursive`. Always use this instead of adapter.delObjectAsync().
 	 *
 	 * @param id - Relative object ID.
 	 * @param options - Delete options, e.g. `{ recursive: true }`.
