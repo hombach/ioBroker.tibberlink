@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ProjectUtils = exports.enCalcType = void 0;
+exports.ProjectUtils = exports.KNOWN_OBJECTS_TTL_MS = exports.enCalcType = void 0;
 exports.getCalcTypeDescription = getCalcTypeDescription;
 exports.isAfternoonPricesTomorrowRetryWindow = isAfternoonPricesTomorrowRetryWindow;
 exports.pricesTomorrowExpected = pricesTomorrowExpected;
@@ -118,10 +118,39 @@ function hashInstallationId(systemUuid) {
     }
     return (0, node_crypto_1.createHash)("sha256").update(`ioBroker.tibberlink:${systemUuid}`).digest("hex").slice(0, 16);
 }
+exports.KNOWN_OBJECTS_TTL_MS = 3_600_000;
+const knownObjects = new WeakMap();
 class ProjectUtils {
     adapter;
     constructor(adapter) {
         this.adapter = adapter;
+    }
+    knownObjectIds() {
+        let entry = knownObjects.get(this.adapter);
+        if (!entry || Date.now() - entry.since > exports.KNOWN_OBJECTS_TTL_MS) {
+            entry = { ids: new Set(), since: Date.now() };
+            knownObjects.set(this.adapter, entry);
+        }
+        return entry.ids;
+    }
+    async ensureObject(id, obj, forceMode = false) {
+        const ids = this.knownObjectIds();
+        if (forceMode) {
+            await this.adapter.extendObject(id, obj);
+        }
+        else if (!ids.has(id)) {
+            await this.adapter.setObjectNotExistsAsync(id, obj);
+        }
+        ids.add(id);
+    }
+    async deleteObject(id, options) {
+        const ids = this.knownObjectIds();
+        for (const known of [...ids]) {
+            if (known === id || known.startsWith(`${id}.`)) {
+                ids.delete(known);
+            }
+        }
+        await this.adapter.delObjectAsync(id, options);
     }
     sanitizeIdSegment(text) {
         return text.replace(this.adapter.FORBIDDEN_CHARS, "_").trim();
@@ -152,11 +181,16 @@ class ProjectUtils {
         }
     }
     async verifyStateAvailable(stateName) {
+        const ids = this.knownObjectIds();
+        if (ids.has(stateName)) {
+            return true;
+        }
         const stateObject = await this.adapter.getObjectAsync(stateName);
         if (!stateObject) {
             this.adapter.log.debug(`[verifyStateAvailable](${stateName}): State does not exist.`);
             return false;
         }
+        ids.add(stateName);
         return true;
     }
     async asyncGetForeignStateVal(stateName) {
@@ -211,9 +245,7 @@ class ProjectUtils {
                 read: true,
                 write: writeable,
             };
-            await (forceMode
-                ? this.adapter.extendObject(stateName, { type: "state", common: commonObj, native: {} })
-                : this.adapter.setObjectNotExistsAsync(stateName, { type: "state", common: commonObj, native: {} }));
+            await this.ensureObject(stateName, { type: "state", common: commonObj, native: {} }, forceMode);
             if (!dontUpdate || !(await this.adapter.getStateAsync(stateName))) {
                 await this.adapter.setState(stateName, { val: value, ack: true });
             }
@@ -233,9 +265,7 @@ class ProjectUtils {
                 ...(max != null ? { max } : {}),
                 ...(step != null ? { step } : {}),
             };
-            await (forceMode
-                ? this.adapter.extendObject(stateName, { type: "state", common: commonObj, native: {} })
-                : this.adapter.setObjectNotExistsAsync(stateName, { type: "state", common: commonObj, native: {} }));
+            await this.ensureObject(stateName, { type: "state", common: commonObj, native: {} }, forceMode);
             if (!dontUpdate || !(await this.adapter.getStateAsync(stateName))) {
                 await this.adapter.setState(stateName, { val: value, ack: true });
             }
@@ -251,9 +281,7 @@ class ProjectUtils {
                 read: true,
                 write: writeable,
             };
-            await (forceMode
-                ? this.adapter.extendObject(stateName, { type: "state", common: commonObj, native: {} })
-                : this.adapter.setObjectNotExistsAsync(stateName, { type: "state", common: commonObj, native: {} }));
+            await this.ensureObject(stateName, { type: "state", common: commonObj, native: {} }, forceMode);
             if (!dontUpdate || !(await this.adapter.getStateAsync(stateName))) {
                 await this.adapter.setState(stateName, { val: value, ack: true });
             }
@@ -268,17 +296,11 @@ class ProjectUtils {
         if (icon) {
             commonObj.icon = icon;
         }
-        await (forceMode
-            ? this.adapter.extendObject(folderObjectName, {
-                type: "folder",
-                common: commonObj,
-                native: {},
-            })
-            : this.adapter.setObjectNotExistsAsync(folderObjectName, {
-                type: "folder",
-                common: commonObj,
-                native: {},
-            }));
+        await this.ensureObject(folderObjectName, {
+            type: "folder",
+            common: commonObj,
+            native: {},
+        }, forceMode);
     }
     async checkAndSetDevice(deviceObjectName, name, onlineId = "", icon = "", forceMode = false) {
         const commonObj = {
@@ -293,17 +315,11 @@ class ProjectUtils {
         if (icon) {
             commonObj.icon = icon;
         }
-        await (forceMode
-            ? this.adapter.extendObject(deviceObjectName, {
-                type: "device",
-                common: commonObj,
-                native: {},
-            })
-            : this.adapter.setObjectNotExistsAsync(deviceObjectName, {
-                type: "device",
-                common: commonObj,
-                native: {},
-            }));
+        await this.ensureObject(deviceObjectName, {
+            type: "device",
+            common: commonObj,
+            native: {},
+        }, forceMode);
     }
     async checkAndSetChannel(channelObjectName, name, icon = "", forceMode = false) {
         const commonObj = {
@@ -313,17 +329,11 @@ class ProjectUtils {
         if (icon) {
             commonObj.icon = icon;
         }
-        await (forceMode
-            ? this.adapter.extendObject(channelObjectName, {
-                type: "channel",
-                common: commonObj,
-                native: {},
-            })
-            : this.adapter.setObjectNotExistsAsync(channelObjectName, {
-                type: "channel",
-                common: commonObj,
-                native: {},
-            }));
+        await this.ensureObject(channelObjectName, {
+            type: "channel",
+            common: commonObj,
+            native: {},
+        }, forceMode);
     }
     generateErrorMessage(error, context) {
         let errorMessages = "";

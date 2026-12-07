@@ -1031,7 +1031,7 @@ export class TibberAPICaller extends ProjectUtils {
 			try {
 				// check folder and its total state, so also slots without folder object (older versions) get cleaned up
 				if ((await this.adapter.getObjectAsync(id)) || (await this.adapter.getObjectAsync(`${id}.total`))) {
-					await this.adapter.delObjectAsync(id, { recursive: true });
+					await this.deleteObject(id, { recursive: true });
 					this.adapter.log.debug(`[tibberAPICaller]: deleted obsolete price slot ${id}`);
 				}
 			} catch (error: unknown) {
