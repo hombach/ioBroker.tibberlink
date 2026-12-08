@@ -62,7 +62,13 @@ export class TibberAPICaller extends ProjectUtils {
 	async updateHomesFromAPI(): Promise<IHomeInfo[]> {
 		try {
 			const Homes = await this.tibberQuery.getHomes();
-			this.adapter.log.debug(`[tibberAPICaller]: Got homes from tibber api: ${JSON.stringify(Homes)}`);
+			// Log only technical data: the full answer contains name, e-mail, phone and address of the account owner,
+			// and debug logs are often posted publicly in issues and forum threads.
+			this.adapter.log.debug(
+				`[tibberAPICaller]: Got ${Homes.length} home(s) from tibber api: ${JSON.stringify(
+					Homes.map(home => ({ id: home.id, appNickname: home.appNickname, features: home.features })),
+				)}`,
+			);
 			const homeInfoList: IHomeInfo[] = [];
 			for (const currentHome of Homes) {
 				if (!currentHome.id) {

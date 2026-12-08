@@ -25,7 +25,7 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
     async updateHomesFromAPI() {
         try {
             const Homes = await this.tibberQuery.getHomes();
-            this.adapter.log.debug(`[tibberAPICaller]: Got homes from tibber api: ${JSON.stringify(Homes)}`);
+            this.adapter.log.debug(`[tibberAPICaller]: Got ${Homes.length} home(s) from tibber api: ${JSON.stringify(Homes.map(home => ({ id: home.id, appNickname: home.appNickname, features: home.features })))}`);
             const homeInfoList = [];
             for (const currentHome of Homes) {
                 if (!currentHome.id) {
