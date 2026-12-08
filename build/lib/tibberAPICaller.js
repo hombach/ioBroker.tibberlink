@@ -264,6 +264,10 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
             if (!exDate || exDate < morgen || forceUpdate) {
                 const pricesTomorrow = await this.tibberQuery.getTomorrowsEnergyPrices(homeId, resolution);
                 this.adapter.log.debug(`[tibberAPICaller]: Got prices tomorrow from tibber api: ${JSON.stringify(pricesTomorrow)} Force: ${forceUpdate}`);
+                if (pricesTomorrow.length === 0 && !forceUpdate && Array.isArray(exPricesTomorrow) && exPricesTomorrow.length === 0) {
+                    this.adapter.log.debug(`[tibberAPICaller]: Prices tomorrow still not available, states are already empty`);
+                    return false;
+                }
                 void this.checkAndSetValue(`Homes.${homeId}.PricesTomorrow.json`, JSON.stringify(pricesTomorrow), `The prices tomorrow as json`);
                 if (pricesTomorrow.length === 0) {
                     this.adapter.log.debug(`[tibberAPICaller]: Emptying prices tomorrow and average cause existing ones are obsolete...`);
