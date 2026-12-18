@@ -264,6 +264,46 @@ describe("TibberAPICaller – stale price slot cleanup (DST 92/100 quarter hours
 	});
 });
 
+// ── skip repeated emptying of tomorrow's prices ───────────────────────────
+
+describe("TibberAPICaller – prices tomorrow not available yet", () => {
+	it("does not empty the slot states again when they are already empty", async () => {
+		const { caller, store } = makeCaller();
+		injectState(store, `Homes.${HOME}.PricesTomorrow.json`, "[]");
+		injectSlot(store, "PricesTomorrow", 0, "Not known now", 0);
+		let writes = 0;
+		const adapter = (caller as unknown as { adapter: { setState: (...a: unknown[]) => Promise<void> } }).adapter;
+		const orig = adapter.setState;
+		adapter.setState = (...a: unknown[]): Promise<void> => {
+			writes++;
+			return orig(...a);
+		};
+		(caller.tibberQuery as unknown as { getTomorrowsEnergyPrices: unknown }).getTomorrowsEnergyPrices = (): Promise<unknown> => Promise.resolve([]);
+
+		const ok = await (caller as unknown as SlotCleanup).updatePricesTomorrow(HOME, "QUARTER_HOURLY");
+		await drainMicrotasks();
+
+		assert.strictEqual(ok, false);
+		assert.strictEqual(writes, 0);
+	});
+
+	it("empties the slot states once when yesterday's prices are still stored", async () => {
+		const { caller, store } = makeCaller();
+		const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+		injectState(store, `Homes.${HOME}.PricesTomorrow.json`, JSON.stringify(quarterPrices(yesterday, 96)));
+		injectSlot(store, "PricesTomorrow", 0, yesterday, 0.19);
+		(caller.tibberQuery as unknown as { getTomorrowsEnergyPrices: unknown }).getTomorrowsEnergyPrices = (): Promise<unknown> => Promise.resolve([]);
+
+		const ok = await (caller as unknown as SlotCleanup).updatePricesTomorrow(HOME, "QUARTER_HOURLY");
+		await drainMicrotasks();
+
+		assert.strictEqual(ok, false);
+		assert.strictEqual(store.states[`Homes.${HOME}.PricesTomorrow.json`], "[]");
+		assert.strictEqual(store.states[`Homes.${HOME}.PricesTomorrow.0.total`], 0);
+		assert.strictEqual(store.states[`Homes.${HOME}.PricesTomorrow.0.startsAt`], "Not known now");
+	});
+});
+
 // ── fixConsumptionEndDates (issue #890) ────────────────────────────────────
 
 type EndDateFixer = { fixConsumptionEndDates(c: IConsumption[], r: EnergyResolution): IConsumption[] };

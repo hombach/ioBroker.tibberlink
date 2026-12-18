@@ -80,6 +80,7 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 
 - (HombachC) local Pulse and live feed: when no new data arrives for about 1 minute (e.g. during a power or internet outage), the power states in W are set to 0 and marked with q = 2 (connection problem), other instantaneous values (current, voltage, ...) are reset to `null`; counters stay unchanged
 - (HombachC) updated dependencies
+- (Schimi1983) fewer state writes while tomorrow's prices are not published yet: the empty price states are only reset once, not again on every retry
 
 ### 7.5.1 (2026-12-10)
 

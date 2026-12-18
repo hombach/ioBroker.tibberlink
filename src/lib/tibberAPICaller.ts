@@ -418,6 +418,12 @@ export class TibberAPICaller extends ProjectUtils {
 			if (!exDate || exDate < morgen || forceUpdate) {
 				const pricesTomorrow = await this.tibberQuery.getTomorrowsEnergyPrices(homeId, resolution);
 				this.adapter.log.debug(`[tibberAPICaller]: Got prices tomorrow from tibber api: ${JSON.stringify(pricesTomorrow)} Force: ${forceUpdate}`);
+				if (pricesTomorrow.length === 0 && !forceUpdate && Array.isArray(exPricesTomorrow) && exPricesTomorrow.length === 0) {
+					// Already emptied by an earlier poll today: rewriting ~500 empty slot states on every retry
+					// (13:01 loop, afternoon retry) would only cause state writes without any change.
+					this.adapter.log.debug(`[tibberAPICaller]: Prices tomorrow still not available, states are already empty`);
+					return false;
+				}
 				void this.checkAndSetValue(`Homes.${homeId}.PricesTomorrow.json`, JSON.stringify(pricesTomorrow), `The prices tomorrow as json`); // write also it might be empty
 				if (pricesTomorrow.length === 0) {
 					// pricing not known, before about 13:00 - delete all the states
