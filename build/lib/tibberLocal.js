@@ -176,7 +176,7 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
                 this.adapter.config.PulseList[pulse].tibberBridgeRawDataInterval = 2000;
             }
             if (!this.staleValueResets.has(pulse)) {
-                const staleReset = new staleValueReset_js_1.StaleValueReset(this.adapter, staleValueReset_js_1.LOCAL_PULSE_INSTANT_STATES.map(name => `LocalPulse.${pulse}.${name}`), (0, staleValueReset_js_1.staleTimeoutForPollInterval)(this.adapter.config.PulseList[pulse].tibberBridgeRawDataInterval), `local Pulse ${pulse}`);
+                const staleReset = new staleValueReset_js_1.StaleValueReset(this.adapter, staleValueReset_js_1.LOCAL_PULSE_INSTANT_STATES.map(name => `LocalPulse.${pulse}.${name}`), (0, staleValueReset_js_1.staleTimeoutForPollInterval)(this.adapter.config.PulseList[pulse].tibberBridgeRawDataInterval), `local Pulse ${pulse}`, staleValueReset_js_1.LOCAL_PULSE_POWER_STATES.map(name => `LocalPulse.${pulse}.${name}`));
                 staleReset.start();
                 this.staleValueResets.set(pulse, staleReset);
             }

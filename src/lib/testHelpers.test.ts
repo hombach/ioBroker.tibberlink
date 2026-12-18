@@ -5,6 +5,8 @@ import { PriceLevel, type IPrice } from "tibber-api";
 export type MockStore = {
 	/** Adapter state values keyed by state id. */
 	states: Record<string, unknown>;
+	/** State quality (q) keyed by state id - a setState without q sets q = 0, like js-controller. */
+	qualities: Record<string, number>;
 	/** Adapter object definitions keyed by object id. */
 	objects: Record<string, object>;
 };
@@ -18,11 +20,13 @@ export function createMockAdapter(config: Record<string, unknown> = {}): {
 	adapter: utils.AdapterInstance;
 	store: MockStore;
 } {
-	const store: MockStore = { states: {}, objects: {} };
+	const store: MockStore = { states: {}, objects: {}, qualities: {} };
 
 	function handleSetState(id: string, valOrState: unknown): void {
 		const val = typeof valOrState === "object" && valOrState !== null && "val" in valOrState ? (valOrState as Record<string, unknown>).val : valOrState;
 		store.states[id] = val;
+		const q = typeof valOrState === "object" && valOrState !== null ? (valOrState as Record<string, unknown>).q : undefined;
+		store.qualities[id] = typeof q === "number" ? q : 0;
 		if (!store.objects[id]) {
 			store.objects[id] = { type: "state", common: {}, native: {} };
 		}
@@ -47,6 +51,7 @@ export function createMockAdapter(config: Record<string, unknown> = {}): {
 				return Promise.resolve({
 					val: store.states[id],
 					ack: true,
+					q: store.qualities[id] ?? 0,
 					ts: Date.now(),
 					lc: Date.now(),
 					from: "",

@@ -157,7 +157,7 @@ class TibberPulse extends projectUtils_js_1.ProjectUtils {
         if (this.staleValueReset || homeId === undefined) {
             return;
         }
-        this.staleValueReset = new staleValueReset_js_1.StaleValueReset(this.adapter, staleValueReset_js_1.LIVE_FEED_INSTANT_STATES.map(name => `Homes.${homeId}.LiveMeasurement.${name}`), staleValueReset_js_1.STALE_VALUES_TIMEOUT_MS, `Tibber live feed of home ${homeId}`);
+        this.staleValueReset = new staleValueReset_js_1.StaleValueReset(this.adapter, staleValueReset_js_1.LIVE_FEED_INSTANT_STATES.map(name => `Homes.${homeId}.LiveMeasurement.${name}`), staleValueReset_js_1.STALE_VALUES_TIMEOUT_MS, `Tibber live feed of home ${homeId}`, staleValueReset_js_1.LIVE_FEED_POWER_STATES.map(name => `Homes.${homeId}.LiveMeasurement.${name}`));
         this.staleValueReset.start();
     }
     static isUnauthenticatedError(error) {

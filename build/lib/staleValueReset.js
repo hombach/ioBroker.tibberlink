@@ -1,9 +1,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.StaleValueReset = exports.LIVE_FEED_INSTANT_STATES = exports.LOCAL_PULSE_INSTANT_STATES = exports.STALE_VALUES_CHECK_INTERVAL_MS = exports.LOCAL_POLL_STALE_MARGIN_MS = exports.STALE_VALUES_TIMEOUT_MS = void 0;
+exports.StaleValueReset = exports.LIVE_FEED_POWER_STATES = exports.LIVE_FEED_INSTANT_STATES = exports.LOCAL_PULSE_POWER_STATES = exports.LOCAL_PULSE_INSTANT_STATES = exports.STALE_VALUES_CHECK_INTERVAL_MS = exports.STATE_QUALITY_CONNECTION_PROBLEM = exports.LOCAL_POLL_STALE_MARGIN_MS = exports.STALE_VALUES_TIMEOUT_MS = void 0;
 exports.staleTimeoutForPollInterval = staleTimeoutForPollInterval;
 exports.STALE_VALUES_TIMEOUT_MS = 60_000;
 exports.LOCAL_POLL_STALE_MARGIN_MS = 15_000;
+exports.STATE_QUALITY_CONNECTION_PROBLEM = 0x02;
 exports.STALE_VALUES_CHECK_INTERVAL_MS = 5_000;
 exports.LOCAL_PULSE_INSTANT_STATES = [
     "Power",
@@ -23,6 +24,7 @@ exports.LOCAL_PULSE_INSTANT_STATES = [
     "Current/Potential_L2_Phase_deviation",
     "Current/Potential_L3_Phase_deviation",
 ];
+exports.LOCAL_PULSE_POWER_STATES = ["Power", "Power_L1", "Power_L2", "Power_L3"];
 exports.LIVE_FEED_INSTANT_STATES = [
     "power",
     "powerConsumption",
@@ -37,6 +39,7 @@ exports.LIVE_FEED_INSTANT_STATES = [
     "currentL2",
     "currentL3",
 ];
+exports.LIVE_FEED_POWER_STATES = ["power", "powerConsumption", "powerProduction"];
 function staleTimeoutForPollInterval(pollIntervalMs) {
     const interval = Number.isFinite(pollIntervalMs) && pollIntervalMs > 0 ? pollIntervalMs : 0;
     return Math.max(exports.STALE_VALUES_TIMEOUT_MS, interval + exports.LOCAL_POLL_STALE_MARGIN_MS);
@@ -44,15 +47,17 @@ function staleTimeoutForPollInterval(pollIntervalMs) {
 class StaleValueReset {
     adapter;
     stateIds;
+    powerStateIds;
     timeoutMs;
     label;
     lastDataAt;
     resetDone = false;
     timer;
     stopped = false;
-    constructor(adapter, stateIds, timeoutMs, label) {
+    constructor(adapter, stateIds, timeoutMs, label, powerStateIds = []) {
         this.adapter = adapter;
         this.stateIds = stateIds;
+        this.powerStateIds = new Set(powerStateIds);
         this.timeoutMs = timeoutMs;
         this.label = label;
         this.lastDataAt = Date.now();
@@ -88,13 +93,27 @@ class StaleValueReset {
         for (const id of this.stateIds) {
             try {
                 const state = await this.adapter.getStateAsync(id);
-                if (!state || state.val === null || state.val === undefined) {
+                if (!state) {
+                    continue;
+                }
+                const isPower = this.powerStateIds.has(id);
+                if (isPower) {
+                    if (state.val === 0 && state.q === exports.STATE_QUALITY_CONNECTION_PROBLEM) {
+                        continue;
+                    }
+                }
+                else if (state.val === null || state.val === undefined) {
                     continue;
                 }
                 if (this.lastDataAt !== checkedAt) {
                     return reset;
                 }
-                await this.adapter.setStateAsync(id, { val: null, ack: true });
+                if (isPower) {
+                    await this.adapter.setStateAsync(id, { val: 0, ack: true, q: exports.STATE_QUALITY_CONNECTION_PROBLEM });
+                }
+                else {
+                    await this.adapter.setStateAsync(id, { val: null, ack: true });
+                }
                 reset.push(id);
             }
             catch (error) {
@@ -102,7 +121,7 @@ class StaleValueReset {
             }
         }
         if (reset.length > 0) {
-            this.adapter.log.info(`[staleValues]: no new data from ${this.label} for ${Math.round((now - checkedAt) / 1000)} s - reset ${reset.length} instantaneous value(s) to null`);
+            this.adapter.log.info(`[staleValues]: no new data from ${this.label} for ${Math.round((now - checkedAt) / 1000)} s - reset ${reset.length} instantaneous value(s) (power to 0 with q=2, others to null)`);
         }
         return reset;
     }

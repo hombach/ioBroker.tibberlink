@@ -2,7 +2,7 @@ import type * as utils from "@iobroker/adapter-core";
 import axios, { type AxiosRequestConfig, type AxiosResponse } from "axios";
 import { format, formatDuration, intervalToDuration } from "date-fns";
 import { ProjectUtils } from "./projectUtils.js";
-import { LOCAL_PULSE_INSTANT_STATES, StaleValueReset, staleTimeoutForPollInterval } from "./staleValueReset.js";
+import { LOCAL_PULSE_INSTANT_STATES, LOCAL_PULSE_POWER_STATES, StaleValueReset, staleTimeoutForPollInterval } from "./staleValueReset.js";
 
 /** Bridge FW ≥1794 renamed local JSON endpoints; keep legacy paths as fallback (#947). */
 export type BridgeEndpointMode = "new" | "legacy";
@@ -334,6 +334,7 @@ export class TibberLocal extends ProjectUtils {
 					LOCAL_PULSE_INSTANT_STATES.map(name => `LocalPulse.${pulse}.${name}`),
 					staleTimeoutForPollInterval(this.adapter.config.PulseList[pulse].tibberBridgeRawDataInterval),
 					`local Pulse ${pulse}`,
+					LOCAL_PULSE_POWER_STATES.map(name => `LocalPulse.${pulse}.${name}`),
 				);
 				staleReset.start();
 				this.staleValueResets.set(pulse, staleReset);

@@ -1,7 +1,7 @@
 import type * as utils from "@iobroker/adapter-core";
 import { TibberFeed, TibberQuery, type IConfig, type ILiveMeasurement } from "tibber-api";
 import { ProjectUtils } from "./projectUtils.js";
-import { LIVE_FEED_INSTANT_STATES, STALE_VALUES_TIMEOUT_MS, StaleValueReset } from "./staleValueReset.js";
+import { LIVE_FEED_INSTANT_STATES, LIVE_FEED_POWER_STATES, STALE_VALUES_TIMEOUT_MS, StaleValueReset } from "./staleValueReset.js";
 
 /**
  * TibberPulse
@@ -237,6 +237,7 @@ export class TibberPulse extends ProjectUtils {
 			LIVE_FEED_INSTANT_STATES.map(name => `Homes.${homeId}.LiveMeasurement.${name}`),
 			STALE_VALUES_TIMEOUT_MS,
 			`Tibber live feed of home ${homeId}`,
+			LIVE_FEED_POWER_STATES.map(name => `Homes.${homeId}.LiveMeasurement.${name}`),
 		);
 		this.staleValueReset.start();
 	}

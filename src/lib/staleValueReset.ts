@@ -3,8 +3,10 @@
  *
  * When the local Pulse poll or the Tibber live feed stops delivering data, the last received values
  * would otherwise stay in the states forever. A {@link StaleValueReset} watches one data source and,
- * once no new data has arrived for the timeout, sets the instantaneous measurement states to `null`
- * exactly once. The next received data makes them current again.
+ * once no new data has arrived for the timeout, resets the instantaneous measurement states exactly
+ * once: power states in watts are set to `0` and marked with q = 2 (connection problem), all other
+ * instantaneous states are set to `null`. The next received data makes them current again; writing a
+ * fresh value with setState (without q) sets q back to 0.
  */
 
 import type * as utils from "@iobroker/adapter-core";
@@ -17,6 +19,9 @@ export const STALE_VALUES_TIMEOUT_MS = 60_000;
  * With the default 2 s poll interval the timeout stays at {@link STALE_VALUES_TIMEOUT_MS}.
  */
 export const LOCAL_POLL_STALE_MARGIN_MS = 15_000;
+
+/** State quality "connection problem" (ioBroker STATE_QUALITY.CONNECTION_PROBLEM). */
+export const STATE_QUALITY_CONNECTION_PROBLEM = 0x02;
 
 /** How often the stale check runs. */
 export const STALE_VALUES_CHECK_INTERVAL_MS = 5_000;
@@ -44,6 +49,9 @@ export const LOCAL_PULSE_INSTANT_STATES: readonly string[] = [
 	"Current/Potential_L3_Phase_deviation",
 ];
 
+/** Power states in watts of a local Pulse - reset to 0 with q = 2 instead of null. */
+export const LOCAL_PULSE_POWER_STATES: readonly string[] = ["Power", "Power_L1", "Power_L2", "Power_L3"];
+
 /**
  * Instantaneous measurement states of the Tibber live feed (`Homes.<homeId>.LiveMeasurement.<name>`).
  * Meter readings (lastMeter*), accumulated values, cost/reward, min/average/max since midnight,
@@ -64,6 +72,9 @@ export const LIVE_FEED_INSTANT_STATES: readonly string[] = [
 	"currentL3",
 ];
 
+/** Power states in watts of the Tibber live feed - reset to 0 with q = 2 instead of null (reactive power is in kvar). */
+export const LIVE_FEED_POWER_STATES: readonly string[] = ["power", "powerConsumption", "powerProduction"];
+
 /**
  * Timeout for a local Pulse poll: at least {@link STALE_VALUES_TIMEOUT_MS}, and longer than the
  * configured poll interval so a slow poll interval (admin allows up to 100 s) never causes a reset
@@ -80,11 +91,12 @@ export function staleTimeoutForPollInterval(pollIntervalMs: number): number {
 
 /**
  * Watches one data source (one local Pulse or one live feed) and resets its instantaneous states
- * to `null` once when no new data arrived for the timeout.
+ * once when no new data arrived for the timeout: power states (watts) to 0 with q = 2, others to `null`.
  */
 export class StaleValueReset {
 	private readonly adapter: utils.AdapterInstance;
 	private readonly stateIds: string[];
+	private readonly powerStateIds: ReadonlySet<string>;
 	private readonly timeoutMs: number;
 	private readonly label: string;
 	/** Time of the last received data, or of the start of the watch if nothing was received yet. */
@@ -99,10 +111,12 @@ export class StaleValueReset {
 	 * @param stateIds - Relative ids of the instantaneous states of this source
 	 * @param timeoutMs - Time without new data after which the states are reset
 	 * @param label - Name of the source for log messages
+	 * @param powerStateIds - Ids (subset of stateIds) of the power states in watts, reset to 0 with q = 2
 	 */
-	constructor(adapter: utils.AdapterInstance, stateIds: string[], timeoutMs: number, label: string) {
+	constructor(adapter: utils.AdapterInstance, stateIds: string[], timeoutMs: number, label: string, powerStateIds: string[] = []) {
 		this.adapter = adapter;
 		this.stateIds = stateIds;
+		this.powerStateIds = new Set(powerStateIds);
 		this.timeoutMs = timeoutMs;
 		this.label = label;
 		this.lastDataAt = Date.now();
@@ -140,8 +154,9 @@ export class StaleValueReset {
 	}
 
 	/**
-	 * Resets the instantaneous states to `null` if no data arrived for the timeout and the reset was
-	 * not done yet for this gap. Only existing states whose value is not already `null` are written.
+	 * Resets the instantaneous states if no data arrived for the timeout and the reset was not done yet
+	 * for this gap. Power states in watts are set to 0 with q = 2 (also if the value is already 0 but q is
+	 * not 2 yet); other states are set to `null` unless already `null`. States that do not exist are skipped.
 	 *
 	 * @param now - Current time in ms (injectable for tests).
 	 * @returns The ids of the states that were reset.
@@ -156,14 +171,27 @@ export class StaleValueReset {
 		for (const id of this.stateIds) {
 			try {
 				const state = await this.adapter.getStateAsync(id);
-				if (!state || state.val === null || state.val === undefined) {
+				if (!state) {
+					continue;
+				}
+				const isPower = this.powerStateIds.has(id);
+				if (isPower) {
+					if (state.val === 0 && state.q === STATE_QUALITY_CONNECTION_PROBLEM) {
+						continue;
+					}
+				} else if (state.val === null || state.val === undefined) {
 					continue;
 				}
 				// new data arrived while we were reading - do not overwrite fresh values
 				if (this.lastDataAt !== checkedAt) {
 					return reset;
 				}
-				await this.adapter.setStateAsync(id, { val: null, ack: true });
+				if (isPower) {
+					await this.adapter.setStateAsync(id, { val: 0, ack: true, q: STATE_QUALITY_CONNECTION_PROBLEM });
+				} else {
+					await this.adapter.setStateAsync(id, { val: null, ack: true });
+				}
+
 				reset.push(id);
 			} catch (error) {
 				this.adapter.log.debug(`[staleValues]: could not reset ${id}: ${(error as Error).message}`);
@@ -171,7 +199,7 @@ export class StaleValueReset {
 		}
 		if (reset.length > 0) {
 			this.adapter.log.info(
-				`[staleValues]: no new data from ${this.label} for ${Math.round((now - checkedAt) / 1000)} s - reset ${reset.length} instantaneous value(s) to null`,
+				`[staleValues]: no new data from ${this.label} for ${Math.round((now - checkedAt) / 1000)} s - reset ${reset.length} instantaneous value(s) (power to 0 with q=2, others to null)`,
 			);
 		}
 		return reset;
