@@ -1,6 +1,7 @@
 import type * as utils from "@iobroker/adapter-core";
 import { TibberFeed, TibberQuery, type IConfig, type ILiveMeasurement } from "tibber-api";
 import { ProjectUtils } from "./projectUtils.js";
+import { LIVE_FEED_INSTANT_STATES, STALE_VALUES_TIMEOUT_MS, StaleValueReset } from "./staleValueReset.js";
 
 /**
  * TibberPulse
@@ -17,6 +18,8 @@ export class TibberPulse extends ProjectUtils {
 	/** Set by {@link closePulseStream} on adapter unload - no further connects or state writes afterwards. */
 	feedClosed = false;
 	private readonly onConnectionChange?: (connected: boolean) => void;
+	/** Resets stale instantaneous live values when the feed stops delivering data (created on first connect). */
+	private staleValueReset: StaleValueReset | undefined;
 
 	/**
 	 * constructor
@@ -74,6 +77,7 @@ export class TibberPulse extends ProjectUtils {
 	 */
 	closePulseStream(): void {
 		this.feedClosed = true;
+		this.staleValueReset?.stop();
 		try {
 			this.tibberFeed.removeAllListeners();
 			// active = false closes the socket and cancels pending (re)connect timers inside tibber-api
@@ -90,6 +94,7 @@ export class TibberPulse extends ProjectUtils {
 		if (this.feedClosed) {
 			return;
 		}
+		this.startStaleValueWatch();
 		if (this.feedUnauthenticated) {
 			this.adapter.log.debug(`Skipping connect of Tibber feed - API token was rejected as unauthenticated`);
 			return;
@@ -209,8 +214,31 @@ export class TibberPulse extends ProjectUtils {
 		// Add data receiver
 		currentFeed.on("data", data => {
 			const receivedData: ILiveMeasurement = data;
+			if (receivedData) {
+				this.staleValueReset?.noteDataReceived();
+			}
 			this.fetchLiveMeasurement("LiveMeasurement", receivedData);
 		});
+	}
+
+	/**
+	 * Starts watching this feed for missing live data (once). If no live measurement arrives for
+	 * {@link STALE_VALUES_TIMEOUT_MS}, the instantaneous LiveMeasurement states are set to `null` once.
+	 * Values left over from a previous adapter run are covered as well, because the watch starts with
+	 * the first connect attempt.
+	 */
+	private startStaleValueWatch(): void {
+		const homeId = this.tibberConfig.homeId;
+		if (this.staleValueReset || homeId === undefined) {
+			return;
+		}
+		this.staleValueReset = new StaleValueReset(
+			this.adapter,
+			LIVE_FEED_INSTANT_STATES.map(name => `Homes.${homeId}.LiveMeasurement.${name}`),
+			STALE_VALUES_TIMEOUT_MS,
+			`Tibber live feed of home ${homeId}`,
+		);
+		this.staleValueReset.start();
 	}
 
 	/**

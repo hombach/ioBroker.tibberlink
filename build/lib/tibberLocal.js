@@ -17,6 +17,7 @@ exports.listObisCodeNames = listObisCodeNames;
 const axios_1 = __importDefault(require("axios"));
 const date_fns_1 = require("date-fns");
 const projectUtils_js_1 = require("./projectUtils.js");
+const staleValueReset_js_1 = require("./staleValueReset.js");
 exports.BRIDGE_REQUEST_TIMEOUT_MS = 10_000;
 exports.BRIDGE_STATUS_INTERVAL_MS = 300_000;
 function findConfiguredNode(nodes, nodeId) {
@@ -162,6 +163,7 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
     pollsInFlight = new Set();
     missingNodeWarned = new Set();
     unsupportedBridgePaths = new Set();
+    staleValueResets = new Map();
     constructor(adapter) {
         super(adapter);
         this.intervalList = [];
@@ -172,6 +174,11 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
             const interval = this.adapter.config.PulseList[pulse].tibberBridgeRawDataInterval;
             if (interval === undefined || interval === null || isNaN(interval) || interval < 1000) {
                 this.adapter.config.PulseList[pulse].tibberBridgeRawDataInterval = 2000;
+            }
+            if (!this.staleValueResets.has(pulse)) {
+                const staleReset = new staleValueReset_js_1.StaleValueReset(this.adapter, staleValueReset_js_1.LOCAL_PULSE_INSTANT_STATES.map(name => `LocalPulse.${pulse}.${name}`), (0, staleValueReset_js_1.staleTimeoutForPollInterval)(this.adapter.config.PulseList[pulse].tibberBridgeRawDataInterval), `local Pulse ${pulse}`);
+                staleReset.start();
+                this.staleValueResets.set(pulse, staleReset);
             }
             if (!this.TestMode) {
                 let firstMetricsRun = true;
@@ -224,6 +231,9 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
                     }
                     this.getDataAsHexString(pulse)
                         .then(hexString => {
+                        if (typeof hexString === "string" && hexString.trim().length > 0) {
+                            this.staleValueResets.get(pulse)?.noteDataReceived();
+                        }
                         this.adapter.log.debug(`[tibberLocal]: got HEX data from local pulse: ${hexString}`);
                         void this.checkAndSetValue(`LocalPulse.${pulse}.SMLDataHEX`, hexString, this.adapter.config.PulseList[pulse].puName);
                         const meterMode = this.meterModes.get(pulse) ?? 0;
@@ -273,6 +283,9 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
         try {
             for (const intervalJob of this.intervalList) {
                 this.adapter.clearInterval(intervalJob);
+            }
+            for (const staleReset of this.staleValueResets.values()) {
+                staleReset.stop();
             }
         }
         catch (e) {

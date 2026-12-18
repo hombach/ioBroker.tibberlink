@@ -120,6 +120,12 @@ export function createMockAdapter(config: Record<string, unknown> = {}): {
 			return Promise.resolve();
 		},
 		subscribeStates: (_pattern: string): void => {},
+		setInterval: (fn: () => void, ms: number): ReturnType<typeof setInterval> => {
+			const t = setInterval(fn, ms);
+			t.unref();
+			return t;
+		},
+		clearInterval: (t: ReturnType<typeof setInterval>): void => clearInterval(t),
 		delay: (ms: number): Promise<void> => new Promise(r => setTimeout(r, ms)),
 	} as unknown as utils.AdapterInstance;
 
