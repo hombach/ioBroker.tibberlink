@@ -75,8 +75,7 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
-
-### **WORK IN PROGRESS**
+### 7.5.2 (2026-12-18)
 
 - (HombachC) local Pulse and live feed: when no new data arrives for about 1 minute (e.g. during a power or internet outage), the power states in W are set to 0 and marked with q = 2 (connection problem), other instantaneous values (current, voltage, ...) are reset to `null`; counters stay unchanged
 - (HombachC) updated dependencies
@@ -113,15 +112,6 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 - (Schimi1983) live feed: connections are now closed when the adapter stops, reconnects are handled by tibber-api with backoff, and info.connection is only true when all live feeds are connected
 - (Schimi1983) Tibber Data API (vehicles and chargers): requests now send the same User-Agent as the other Tibber connections
 - (HombachC) updated dependencies
-
-### 7.4.3 (2026-11-29)
-
-- (HombachC) updated @iobroker/testing to 6.3.4
-- (Schimi1983) fixed calculator channels not being calculated right after the adapter start
-- (HombachC) local Pulse states now use the official ioBroker roles (e.g. value.power, value.energy.consumed); existing objects are updated once on start
-- (HombachC) updated dependencies
-- (Schimi1983) the User-Agent sent to Tibber now contains ioBroker and adapter version plus an anonymous installation id instead of parts of the API token, as required by Tibber
-- (Schimi1983) calculator: all output states of a channel are created before the first calculation, and block states are removed when a channel no longer uses them
 
 ### Old Changes see [CHANGELOG OLD](CHANGELOG_OLD.md)
 
