@@ -75,9 +75,11 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
+
 ### **WORK IN PROGRESS**
 
 - (HombachC) local Pulse and live feed: when no new data arrives for about 1 minute (e.g. during a power or internet outage), the power states in W are set to 0 and marked with q = 2 (connection problem), other instantaneous values (current, voltage, ...) are reset to `null`; counters stay unchanged
+- (HombachC) updated dependencies
 
 ### 7.5.1 (2026-12-10)
 
