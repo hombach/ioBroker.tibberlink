@@ -2,6 +2,7 @@ import type * as utils from "@iobroker/adapter-core";
 import axios, { type AxiosRequestConfig, type AxiosResponse } from "axios";
 import { format, formatDuration, intervalToDuration } from "date-fns";
 import { ProjectUtils } from "./projectUtils.js";
+import { LOCAL_PULSE_INSTANT_STATES, LOCAL_PULSE_POWER_STATES, StaleValueReset, staleTimeoutForPollInterval } from "./staleValueReset.js";
 
 /** Bridge FW ≥1794 renamed local JSON endpoints; keep legacy paths as fallback (#947). */
 export type BridgeEndpointMode = "new" | "legacy";
@@ -299,6 +300,8 @@ export class TibberLocal extends ProjectUtils {
 	private readonly missingNodeWarned = new Set<number>();
 	/** Bridge paths that answered 404 (older firmware) - not requested again. */
 	private readonly unsupportedBridgePaths = new Set<string>();
+	/** Per Pulse index: resets stale instantaneous measurement states when no local data arrives any more. */
+	private readonly staleValueResets = new Map<number, StaleValueReset>();
 	//negSignPattern: string = "77070100010800ff6301a";
 
 	/**
@@ -322,6 +325,19 @@ export class TibberLocal extends ProjectUtils {
 			const interval = this.adapter.config.PulseList[pulse].tibberBridgeRawDataInterval;
 			if (interval === undefined || interval === null || isNaN(interval) || interval < 1000) {
 				this.adapter.config.PulseList[pulse].tibberBridgeRawDataInterval = 2000;
+			}
+
+			// Reset instantaneous values to null when no local data arrives for the timeout (e.g. power outage)
+			if (!this.staleValueResets.has(pulse)) {
+				const staleReset = new StaleValueReset(
+					this.adapter,
+					LOCAL_PULSE_INSTANT_STATES.map(name => `LocalPulse.${pulse}.${name}`),
+					staleTimeoutForPollInterval(this.adapter.config.PulseList[pulse].tibberBridgeRawDataInterval),
+					`local Pulse ${pulse}`,
+					LOCAL_PULSE_POWER_STATES.map(name => `LocalPulse.${pulse}.${name}`),
+				);
+				staleReset.start();
+				this.staleValueResets.set(pulse, staleReset);
 			}
 
 			if (!this.TestMode) {
@@ -386,6 +402,10 @@ export class TibberLocal extends ProjectUtils {
 					// poll data and log as HEX string
 					this.getDataAsHexString(pulse)
 						.then(hexString => {
+							// a successful poll with data means the local connection works
+							if (typeof hexString === "string" && hexString.trim().length > 0) {
+								this.staleValueResets.get(pulse)?.noteDataReceived();
+							}
 							this.adapter.log.debug(`[tibberLocal]: got HEX data from local pulse: ${hexString}`); // log data as HEX string
 							void this.checkAndSetValue(`LocalPulse.${pulse}.SMLDataHEX`, hexString, this.adapter.config.PulseList[pulse].puName);
 							const meterMode = this.meterModes.get(pulse) ?? 0;
@@ -442,6 +462,9 @@ export class TibberLocal extends ProjectUtils {
 			// Here we must clear all intervals that may still be active
 			for (const intervalJob of this.intervalList) {
 				this.adapter.clearInterval(intervalJob);
+			}
+			for (const staleReset of this.staleValueResets.values()) {
+				staleReset.stop();
 			}
 		} catch (e) {
 			this.adapter.log.warn((e as Error).message);

@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.TibberPulse = void 0;
 const tibber_api_1 = require("tibber-api");
 const projectUtils_js_1 = require("./projectUtils.js");
+const staleValueReset_js_1 = require("./staleValueReset.js");
 class TibberPulse extends projectUtils_js_1.ProjectUtils {
     tibberConfig;
     tibberQuery;
@@ -14,6 +15,7 @@ class TibberPulse extends projectUtils_js_1.ProjectUtils {
     feedUnauthenticated = false;
     feedClosed = false;
     onConnectionChange;
+    staleValueReset;
     constructor(tibberConfig, adapter, onConnectionChange) {
         super(adapter);
         this.tibberConfig = tibberConfig;
@@ -39,6 +41,7 @@ class TibberPulse extends projectUtils_js_1.ProjectUtils {
     }
     closePulseStream() {
         this.feedClosed = true;
+        this.staleValueReset?.stop();
         try {
             this.tibberFeed.removeAllListeners();
             this.tibberFeed.active = false;
@@ -51,6 +54,7 @@ class TibberPulse extends projectUtils_js_1.ProjectUtils {
         if (this.feedClosed) {
             return;
         }
+        this.startStaleValueWatch();
         if (this.feedUnauthenticated) {
             this.adapter.log.debug(`Skipping connect of Tibber feed - API token was rejected as unauthenticated`);
             return;
@@ -142,8 +146,19 @@ class TibberPulse extends projectUtils_js_1.ProjectUtils {
         });
         currentFeed.on("data", data => {
             const receivedData = data;
+            if (receivedData) {
+                this.staleValueReset?.noteDataReceived();
+            }
             this.fetchLiveMeasurement("LiveMeasurement", receivedData);
         });
+    }
+    startStaleValueWatch() {
+        const homeId = this.tibberConfig.homeId;
+        if (this.staleValueReset || homeId === undefined) {
+            return;
+        }
+        this.staleValueReset = new staleValueReset_js_1.StaleValueReset(this.adapter, staleValueReset_js_1.LIVE_FEED_INSTANT_STATES.map(name => `Homes.${homeId}.LiveMeasurement.${name}`), staleValueReset_js_1.STALE_VALUES_TIMEOUT_MS, `Tibber live feed of home ${homeId}`, staleValueReset_js_1.LIVE_FEED_POWER_STATES.map(name => `Homes.${homeId}.LiveMeasurement.${name}`));
+        this.staleValueReset.start();
     }
     static isUnauthenticatedError(error) {
         const hasUnauthCode = (list) => Array.isArray(list) && list.some(e => e?.extensions?.code === "UNAUTHENTICATED");
