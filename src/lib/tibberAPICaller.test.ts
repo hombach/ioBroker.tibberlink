@@ -304,6 +304,36 @@ describe("TibberAPICaller – prices tomorrow not available yet", () => {
 	});
 });
 
+// ── no personal data of the account owner in the debug log ────────────────
+
+describe("TibberAPICaller – homes debug log", () => {
+	it("logs id, nickname and features but no name, e-mail, phone or address", async () => {
+		const { caller } = makeCaller();
+		const debug: string[] = [];
+		(caller as unknown as { adapter: { log: { debug: (m: string) => void } } }).adapter.log.debug = (m: string): void => {
+			debug.push(m);
+		};
+		const home = {
+			id: HOME,
+			appNickname: "Home",
+			features: { realTimeConsumptionEnabled: true },
+			address: { address1: "Example Street 1", postalCode: "12345", city: "Sampletown", latitude: "51.1", longitude: "6.4" },
+			owner: { firstName: "Erika", lastName: "Mustermann", contactInfo: { email: "erika@example.com", mobile: "+49 170 0000000" } },
+		};
+		(caller.tibberQuery as unknown as { getHomes: unknown }).getHomes = (): Promise<unknown> => Promise.resolve([home]);
+
+		await caller.updateHomesFromAPI();
+		await drainMicrotasks();
+
+		const line = debug.find(m => m.includes("home(s) from tibber api"));
+		assert.ok(line, "debug line expected");
+		assert.ok(line.includes(HOME) && line.includes("realTimeConsumptionEnabled"));
+		for (const secret of ["Erika", "Mustermann", "erika@example.com", "+49 170", "Example Street", "Sampletown", "12345", "51.1"]) {
+			assert.ok(!line.includes(secret), `debug log must not contain ${secret}`);
+		}
+	});
+});
+
 // ── fixConsumptionEndDates (issue #890) ────────────────────────────────────
 
 type EndDateFixer = { fixConsumptionEndDates(c: IConsumption[], r: EnergyResolution): IConsumption[] };
