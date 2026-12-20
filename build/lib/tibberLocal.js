@@ -15,7 +15,7 @@ exports.getOfficialStateRole = getOfficialStateRole;
 exports.migrateOfficialStateRoles = migrateOfficialStateRoles;
 exports.listObisCodeNames = listObisCodeNames;
 const axios_1 = __importDefault(require("axios"));
-const date_fns_1 = require("date-fns");
+const dateUtils_js_1 = require("./dateUtils.js");
 const projectUtils_js_1 = require("./projectUtils.js");
 const staleValueReset_js_1 = require("./staleValueReset.js");
 exports.BRIDGE_REQUEST_TIMEOUT_MS = 10_000;
@@ -185,7 +185,9 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
                 let firstDataRun = true;
                 this.getPulseData(pulse)
                     .then(response => {
-                    this.adapter.log.debug(`[tibberLocal]: Polled local Tibber Bridge metrics${firstMetricsRun ? " for the first time" : ""}: ${JSON.stringify(response)}`);
+                    if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log)) {
+                        this.adapter.log.debug(`[tibberLocal]: Polled local Tibber Bridge metrics${firstMetricsRun ? " for the first time" : ""}: ${JSON.stringify(response)}`);
+                    }
                     this.fetchPulseInfo(pulse, response, "", firstMetricsRun);
                     firstMetricsRun = false;
                     this.scheduleStalePulseInfoCleanup(pulse);
@@ -200,7 +202,9 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
                     }
                     this.getPulseData(pulse)
                         .then(response => {
-                        this.adapter.log.debug(`[tibberLocal]: Polled local Tibber Bridge metrics: ${JSON.stringify(response)}`);
+                        if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log)) {
+                            this.adapter.log.debug(`[tibberLocal]: Polled local Tibber Bridge metrics: ${JSON.stringify(response)}`);
+                        }
                         this.fetchPulseInfo(pulse, response, "", firstMetricsRun);
                         firstMetricsRun = false;
                         this.scheduleStalePulseInfoCleanup(pulse);
@@ -469,13 +473,7 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
                     case "node_uptime":
                         if (typeof obj[key] === "number") {
                             void this.checkAndSetValueNumber(`LocalPulse.${pulse}.PulseInfo.${prefix}node_uptime_ms`, obj[key], `Uptime of your Tibber Pulse in ms`, "ms", `value.interval`, false, false, firstTime);
-                            function formatMilliseconds(ms) {
-                                const duration = (0, date_fns_1.intervalToDuration)({ start: 0, end: ms });
-                                const formattedDuration = (0, date_fns_1.formatDuration)(duration, { format: ["months", "days", "hours", "minutes", "seconds"] });
-                                const parts = formattedDuration.split(" ");
-                                return parts.slice(0, 6).join(" ");
-                            }
-                            void this.checkAndSetValue(`LocalPulse.${pulse}.PulseInfo.${prefix}node_uptime`, formatMilliseconds(obj[key]), `Uptime of your Tibber Pulse`, `text`, false, false, firstTime);
+                            void this.checkAndSetValue(`LocalPulse.${pulse}.PulseInfo.${prefix}node_uptime`, (0, dateUtils_js_1.formatUptimeDuration)(obj[key]), `Uptime of your Tibber Pulse`, `text`, false, false, firstTime);
                         }
                         break;
                     case "time_in_em0_ms":
@@ -596,17 +594,21 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
                 result.value /= scaleFactor;
             }
             if (result.value < -1000000000) {
-                this.adapter.log.debug(`[tibberLocal]: Result.value < -1.000.000.000 skiped!`);
-                this.adapter.log.debug(JSON.stringify(result));
-                this.adapter.log.debug(`[tibberLocal]: overall compliance: ${match[0]}`);
-                this.adapter.log.debug(`[tibberLocal]: RAW: ${transfer}`);
+                if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log)) {
+                    this.adapter.log.debug(`[tibberLocal]: Result.value < -1.000.000.000 skiped!`);
+                    this.adapter.log.debug(JSON.stringify(result));
+                    this.adapter.log.debug(`[tibberLocal]: overall compliance: ${match[0]}`);
+                    this.adapter.log.debug(`[tibberLocal]: RAW: ${transfer}`);
+                }
                 continue;
             }
             if (result.value > 1000000000) {
-                this.adapter.log.debug(`[tibberLocal]: Result.value > 1.000.000.000 skiped!`);
-                this.adapter.log.debug(JSON.stringify(result));
-                this.adapter.log.debug(`[tibberLocal]: overall compliance: ${match[0]}`);
-                this.adapter.log.debug(`[tibberLocal]: RAW: ${transfer}`);
+                if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log)) {
+                    this.adapter.log.debug(`[tibberLocal]: Result.value > 1.000.000.000 skiped!`);
+                    this.adapter.log.debug(JSON.stringify(result));
+                    this.adapter.log.debug(`[tibberLocal]: overall compliance: ${match[0]}`);
+                    this.adapter.log.debug(`[tibberLocal]: RAW: ${transfer}`);
+                }
                 continue;
             }
             if (result.unit == "Wh") {
@@ -614,11 +616,13 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
                 result.value = Math.round(result.value) / 1000;
             }
             void this.checkAndSetValueNumber(`LocalPulse.${pulse}.${result.name}`, result.value, this.adapter.config.PulseList[pulse].puName, result.unit, getObisStateRole(result.name) ?? `value`, false, false, forceMode);
-            this.adapter.log.debug(`[tibberLocal]: Pulse mode 3 parse result: ${JSON.stringify(result)}`);
-            const formattedMatch = match[0].replace(/(..)/g, "$1 ").trim();
-            output.push(`${(0, date_fns_1.format)(new Date(), "HH:mm:ss.SSS")}: ${formattedMatch}\n`);
+            if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log)) {
+                this.adapter.log.debug(`[tibberLocal]: Pulse mode 3 parse result: ${JSON.stringify(result)}`);
+                const formattedMatch = match[0].replace(/(..)/g, "$1 ").trim();
+                output.push(`${(0, dateUtils_js_1.formatTimeWithMs)(new Date())}: ${formattedMatch}\n`);
+            }
         }
-        if (output.length > 0) {
+        if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log) && output.length > 0) {
             this.adapter.log.debug(`[tibberLocal]: Format for https://tasmota-sml-parser.dicp.net :\n ${output.join("")}`);
         }
     }
@@ -646,7 +650,9 @@ class TibberLocal extends projectUtils_js_1.ProjectUtils {
                 }
             }
         }
-        this.adapter.log.debug(`[tibberLocal]: Pulse ASCII/OBIS (mode 1/4/5) parse result: ${JSON.stringify(PulseParseResults)}`);
+        if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log)) {
+            this.adapter.log.debug(`[tibberLocal]: Pulse ASCII/OBIS (mode 1/4/5) parse result: ${JSON.stringify(PulseParseResults)}`);
+        }
     }
     isValidUnixTimestampAndConvert(n) {
         const currentTime = Math.floor(Date.now() / 1000);

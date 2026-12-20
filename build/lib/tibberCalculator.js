@@ -4,7 +4,7 @@ exports.TibberCalculator = void 0;
 exports.checkQuarterMatch = checkQuarterMatch;
 exports.convertValue = convertValue;
 exports.parsePriceArray = parsePriceArray;
-const date_fns_1 = require("date-fns");
+const dateUtils_js_1 = require("./dateUtils.js");
 const projectUtils_js_1 = require("./projectUtils.js");
 class TibberCalculator extends projectUtils_js_1.ProjectUtils {
     numBestCost;
@@ -680,7 +680,7 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                 this.shiftLTF(channel);
             }
             else {
-                if (modeLTF && now > (0, date_fns_1.addDays)(channelConfig.chStartTime, channelConfig.chRepeatDays)) {
+                if (modeLTF && now > (0, dateUtils_js_1.addDays)(channelConfig.chStartTime, channelConfig.chRepeatDays)) {
                     this.shiftLTF(channel);
                 }
                 const filteredPrices = await this.getPricesLTF(channel, modeLTF, true);
@@ -745,7 +745,7 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                 this.shiftLTF(channel);
             }
             else {
-                if (modeLTF && now > (0, date_fns_1.addDays)(channelConfig.chStartTime, channelConfig.chRepeatDays)) {
+                if (modeLTF && now > (0, dateUtils_js_1.addDays)(channelConfig.chStartTime, channelConfig.chRepeatDays)) {
                     this.shiftLTF(channel);
                 }
                 const filteredPrices = await this.getPricesLTF(channel, modeLTF);
@@ -822,7 +822,7 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                 this.shiftLTF(channel);
             }
             else {
-                if (modeLTF && now > (0, date_fns_1.addDays)(channelConfig.chStartTime, channelConfig.chRepeatDays)) {
+                if (modeLTF && now > (0, dateUtils_js_1.addDays)(channelConfig.chStartTime, channelConfig.chRepeatDays)) {
                     this.shiftLTF(channel);
                 }
                 const filteredPrices = await this.getPricesLTF(channel, modeLTF);
@@ -854,11 +854,12 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                 void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.OutputJSON`, JSON.stringify(jsonOutput, null, 2), true);
                 void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.AverageTotalCost`, Math.round(1000 * (minSum / n)) / 1000, true);
                 const beginDate = new Date(filteredPrices[startIndex]?.startsAt ?? Date.now());
-                void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.BlockStartFullHour`, (0, date_fns_1.format)(beginDate, "H"), true);
+                void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.BlockStartFullHour`, (0, dateUtils_js_1.formatHour)(beginDate), true);
                 void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.BlockStart`, filteredPrices[startIndex]?.startsAt ?? Date.now(), true);
                 const endDate = new Date(filteredPrices[startIndex + n - 1]?.startsAt ?? Date.now());
-                void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.BlockEndFullHour`, (0, date_fns_1.format)((0, date_fns_1.addMinutes)(endDate, 15), "H"), true);
-                void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.BlockEnd`, (0, date_fns_1.format)((0, date_fns_1.addMinutes)(endDate, 15), "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"), true);
+                const blockEnd = (0, dateUtils_js_1.addMinutes)(endDate, 15);
+                void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.BlockEndFullHour`, (0, dateUtils_js_1.formatHour)(blockEnd), true);
+                void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.BlockEnd`, (0, dateUtils_js_1.formatIsoWithOffset)(blockEnd), true);
             }
             await this.setChannelOutStates(channel, valueToSet);
         }
@@ -908,9 +909,11 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                         }
                     }
                 }
-                this.adapter.log.debug(`[tibberCalculator]: channel ${channel} SBB-type result - cheap: ${cheapTimeSlots.map(timeSlot => timeSlot.total).join(", ")}`);
-                this.adapter.log.debug(`[tibberCalculator]: channel ${channel} SBB-type result - normal: ${normalTimeSlots.map(timeSlot => timeSlot.total).join(", ")}`);
-                this.adapter.log.debug(`[tibberCalculator]: channel ${channel} SBB-type result - expensive: ${expensiveTimeSlots.map(timeSlot => timeSlot.total).join(", ")}`);
+                if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log)) {
+                    this.adapter.log.debug(`[tibberCalculator]: channel ${channel} SBB-type result - cheap: ${cheapTimeSlots.map(timeSlot => timeSlot.total).join(", ")}`);
+                    this.adapter.log.debug(`[tibberCalculator]: channel ${channel} SBB-type result - normal: ${normalTimeSlots.map(timeSlot => timeSlot.total).join(", ")}`);
+                    this.adapter.log.debug(`[tibberCalculator]: channel ${channel} SBB-type result - expensive: ${expensiveTimeSlots.map(timeSlot => timeSlot.total).join(", ")}`);
+                }
                 const resultCheap = cheapTimeSlots.map((entry) => checkQuarterMatch(entry));
                 const jsonOutput = filteredPrices
                     .map((entry, index) => ({
@@ -937,7 +940,7 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                 this.shiftLTF(channel);
             }
             else {
-                if (modeLTF && now > (0, date_fns_1.addDays)(channelConfig.chStartTime, channelConfig.chRepeatDays)) {
+                if (modeLTF && now > (0, dateUtils_js_1.addDays)(channelConfig.chStartTime, channelConfig.chRepeatDays)) {
                     this.shiftLTF(channel);
                 }
                 const filteredPrices = await this.getPricesLTF(channel, modeLTF);
@@ -971,9 +974,11 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                         }
                     }
                 }
-                this.adapter.log.debug(`[tibberCalculator]: channel ${channel} SBB-type result - cheap prices: ${cheapTimeSlots.map(slot => slot.total).join(", ")}`);
-                this.adapter.log.debug(`[tibberCalculator]: channel ${channel} SBB-type result - normal prices: ${normalTimeSlots.map(slot => slot.total).join(", ")}`);
-                this.adapter.log.debug(`[tibberCalculator]: channel ${channel} SBB-type result - expensive prices: ${expensiveTimeSlots.map(slot => slot.total).join(", ")}`);
+                if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log)) {
+                    this.adapter.log.debug(`[tibberCalculator]: channel ${channel} SBB-type result - cheap prices: ${cheapTimeSlots.map(slot => slot.total).join(", ")}`);
+                    this.adapter.log.debug(`[tibberCalculator]: channel ${channel} SBB-type result - normal prices: ${normalTimeSlots.map(slot => slot.total).join(", ")}`);
+                    this.adapter.log.debug(`[tibberCalculator]: channel ${channel} SBB-type result - expensive prices: ${expensiveTimeSlots.map(slot => slot.total).join(", ")}`);
+                }
                 const resultCheap = cheapTimeSlots.map((entry) => checkQuarterMatch(entry));
                 const resultNormal = normalTimeSlots.map((entry) => checkQuarterMatch(entry));
                 const resultExpensive = expensiveTimeSlots.map((entry) => checkQuarterMatch(entry));
@@ -1052,7 +1057,7 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
                 this.shiftLTF(channel);
             }
             else {
-                if (modeLTF && now > (0, date_fns_1.addDays)(channelConfig.chStartTime, channelConfig.chRepeatDays)) {
+                if (modeLTF && now > (0, dateUtils_js_1.addDays)(channelConfig.chStartTime, channelConfig.chRepeatDays)) {
                     this.shiftLTF(channel);
                 }
                 const filteredPrices = await this.getPricesLTF(channel, modeLTF);
@@ -1178,19 +1183,19 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
             void this.adapter.setState(`Homes.${chHomeID}.Calculations.${channel}.Active`, false, true);
             return;
         }
-        const newStartTime = (0, date_fns_1.addDays)(chStartTime, chRepeatDays);
-        const newStopTime = (0, date_fns_1.addDays)(chStopTime, chRepeatDays);
-        void this.adapter.setState(`Homes.${chHomeID}.Calculations.${channel}.StartTime`, (0, date_fns_1.format)(newStartTime, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"), true);
-        void this.adapter.setState(`Homes.${chHomeID}.Calculations.${channel}.StopTime`, (0, date_fns_1.format)(newStopTime, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"), true);
-        this.adapter.config.CalculatorList[channel].chStartTime = (0, date_fns_1.addDays)(chStartTime, chRepeatDays);
-        this.adapter.config.CalculatorList[channel].chStopTime = (0, date_fns_1.addDays)(chStopTime, chRepeatDays);
+        const newStartTime = (0, dateUtils_js_1.addDays)(chStartTime, chRepeatDays);
+        const newStopTime = (0, dateUtils_js_1.addDays)(chStopTime, chRepeatDays);
+        void this.adapter.setState(`Homes.${chHomeID}.Calculations.${channel}.StartTime`, (0, dateUtils_js_1.formatIsoWithOffset)(newStartTime), true);
+        void this.adapter.setState(`Homes.${chHomeID}.Calculations.${channel}.StopTime`, (0, dateUtils_js_1.formatIsoWithOffset)(newStopTime), true);
+        this.adapter.config.CalculatorList[channel].chStartTime = (0, dateUtils_js_1.addDays)(chStartTime, chRepeatDays);
+        this.adapter.config.CalculatorList[channel].chStopTime = (0, dateUtils_js_1.addDays)(chStopTime, chRepeatDays);
     }
 }
 exports.TibberCalculator = TibberCalculator;
 function checkQuarterMatch(entry) {
     const now = new Date();
-    const start = (0, date_fns_1.parseISO)(entry.startsAt ?? "");
-    const end = (0, date_fns_1.addMinutes)(start, 15);
+    const start = (0, dateUtils_js_1.parseIsoDate)(entry.startsAt ?? "");
+    const end = (0, dateUtils_js_1.addMinutes)(start, 15);
     return now >= start && now < end;
 }
 function convertValue(Value) {

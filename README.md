@@ -78,6 +78,8 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 
 ### **WORK IN PROGRESS**
 
+- (HombachC) guard expensive `log.debug` formatting (`JSON.stringify`, array joins, SML hex formatting) behind `isDebugLogEnabled()` so it is skipped at normal log levels
+- (HombachC) replace `date-fns` with lightweight native `Date` helpers (`src/lib/dateUtils.ts`) and remove `date-fns` from dependencies
 - (HombachC) ProjectUtils: skip unchanged state writes for read-only states (write-on-change with 1 h TTL, invalidated on stale-value resets and object deletions) and avoid `JSON.stringify` in `isLikeEmpty()` to reduce CPU and IPC load
 - (Schimi1983) debug log: the homes answer of the Tibber API is logged without the account owner's name, e-mail, phone and address (#1020)
 - (HombachC) updated dependencies

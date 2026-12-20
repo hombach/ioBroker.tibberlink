@@ -28,7 +28,6 @@
     "@iobroker/adapter-core": "^3.4.3",
     "axios": "^1.22.0",
     "cron": "^4.4.2",
-    "date-fns": "^4.4.0",
     "tibber-api": "^6.0.0"
   },
   "devDependencies": {

@@ -1,7 +1,7 @@
 import type * as utils from "@iobroker/adapter-core";
 import axios, { type AxiosRequestConfig, type AxiosResponse } from "axios";
-import { format, formatDuration, intervalToDuration } from "date-fns";
-import { ProjectUtils } from "./projectUtils.js";
+import { formatTimeWithMs, formatUptimeDuration } from "./dateUtils.js";
+import { isDebugLogEnabled, ProjectUtils } from "./projectUtils.js";
 import { LOCAL_PULSE_INSTANT_STATES, LOCAL_PULSE_POWER_STATES, StaleValueReset, staleTimeoutForPollInterval } from "./staleValueReset.js";
 
 /** Bridge FW ≥1794 renamed local JSON endpoints; keep legacy paths as fallback (#947). */
@@ -346,9 +346,11 @@ export class TibberLocal extends ProjectUtils {
 				//#region *** get Tibber Bridge metrics first time
 				this.getPulseData(pulse)
 					.then(response => {
-						this.adapter.log.debug(
-							`[tibberLocal]: Polled local Tibber Bridge metrics${firstMetricsRun ? " for the first time" : ""}: ${JSON.stringify(response)}`,
-						);
+						if (isDebugLogEnabled(this.adapter.log)) {
+							this.adapter.log.debug(
+								`[tibberLocal]: Polled local Tibber Bridge metrics${firstMetricsRun ? " for the first time" : ""}: ${JSON.stringify(response)}`,
+							);
+						}
 						this.fetchPulseInfo(pulse, response, "", firstMetricsRun);
 						firstMetricsRun = false;
 						this.scheduleStalePulseInfoCleanup(pulse);
@@ -366,7 +368,9 @@ export class TibberLocal extends ProjectUtils {
 					}
 					this.getPulseData(pulse)
 						.then(response => {
-							this.adapter.log.debug(`[tibberLocal]: Polled local Tibber Bridge metrics: ${JSON.stringify(response)}`);
+							if (isDebugLogEnabled(this.adapter.log)) {
+								this.adapter.log.debug(`[tibberLocal]: Polled local Tibber Bridge metrics: ${JSON.stringify(response)}`);
+							}
 							this.fetchPulseInfo(pulse, response, "", firstMetricsRun);
 							firstMetricsRun = false;
 							this.scheduleStalePulseInfoCleanup(pulse);
@@ -776,18 +780,9 @@ export class TibberLocal extends ProjectUtils {
 								false,
 								firstTime,
 							);
-							function formatMilliseconds(ms: number): string {
-								const duration = intervalToDuration({ start: 0, end: ms });
-								const formattedDuration = formatDuration(duration, { format: ["months", "days", "hours", "minutes", "seconds"] });
-								// Output: "229 days 3 hours 17 minutes 2 seconds"
-								// view only first 3 blocks
-								const parts = formattedDuration.split(" ");
-								return parts.slice(0, 6).join(" "); // slice(0, 4) um die ersten zwei Blöcke (jeweils Einheit und Wert) zu erhalten
-								// Output: "229 days 3 hours 17 minutes"
-							}
 							void this.checkAndSetValue(
 								`LocalPulse.${pulse}.PulseInfo.${prefix}node_uptime`,
-								formatMilliseconds(obj[key]),
+								formatUptimeDuration(obj[key]),
 								`Uptime of your Tibber Pulse`,
 								`text`,
 								false,
@@ -1043,17 +1038,21 @@ export class TibberLocal extends ProjectUtils {
 			//#endregion
 
 			if (result.value < -1000000000) {
-				this.adapter.log.debug(`[tibberLocal]: Result.value < -1.000.000.000 skiped!`);
-				this.adapter.log.debug(JSON.stringify(result));
-				this.adapter.log.debug(`[tibberLocal]: overall compliance: ${match[0]}`);
-				this.adapter.log.debug(`[tibberLocal]: RAW: ${transfer}`);
+				if (isDebugLogEnabled(this.adapter.log)) {
+					this.adapter.log.debug(`[tibberLocal]: Result.value < -1.000.000.000 skiped!`);
+					this.adapter.log.debug(JSON.stringify(result));
+					this.adapter.log.debug(`[tibberLocal]: overall compliance: ${match[0]}`);
+					this.adapter.log.debug(`[tibberLocal]: RAW: ${transfer}`);
+				}
 				continue;
 			}
 			if (result.value > 1000000000) {
-				this.adapter.log.debug(`[tibberLocal]: Result.value > 1.000.000.000 skiped!`);
-				this.adapter.log.debug(JSON.stringify(result));
-				this.adapter.log.debug(`[tibberLocal]: overall compliance: ${match[0]}`);
-				this.adapter.log.debug(`[tibberLocal]: RAW: ${transfer}`);
+				if (isDebugLogEnabled(this.adapter.log)) {
+					this.adapter.log.debug(`[tibberLocal]: Result.value > 1.000.000.000 skiped!`);
+					this.adapter.log.debug(JSON.stringify(result));
+					this.adapter.log.debug(`[tibberLocal]: overall compliance: ${match[0]}`);
+					this.adapter.log.debug(`[tibberLocal]: RAW: ${transfer}`);
+				}
 				continue;
 			}
 
@@ -1071,11 +1070,13 @@ export class TibberLocal extends ProjectUtils {
 				false,
 				forceMode,
 			);
-			this.adapter.log.debug(`[tibberLocal]: Pulse mode 3 parse result: ${JSON.stringify(result)}`);
-			const formattedMatch = match[0].replace(/(..)/g, "$1 ").trim();
-			output.push(`${format(new Date(), "HH:mm:ss.SSS")}: ${formattedMatch}\n`);
+			if (isDebugLogEnabled(this.adapter.log)) {
+				this.adapter.log.debug(`[tibberLocal]: Pulse mode 3 parse result: ${JSON.stringify(result)}`);
+				const formattedMatch = match[0].replace(/(..)/g, "$1 ").trim();
+				output.push(`${formatTimeWithMs(new Date())}: ${formattedMatch}\n`);
+			}
 		}
-		if (output.length > 0) {
+		if (isDebugLogEnabled(this.adapter.log) && output.length > 0) {
 			this.adapter.log.debug(`[tibberLocal]: Format for https://tasmota-sml-parser.dicp.net :\n ${output.join("")}`);
 		}
 	}
@@ -1159,7 +1160,9 @@ export class TibberLocal extends ProjectUtils {
 				}
 			}
 		}
-		this.adapter.log.debug(`[tibberLocal]: Pulse ASCII/OBIS (mode 1/4/5) parse result: ${JSON.stringify(PulseParseResults)}`);
+		if (isDebugLogEnabled(this.adapter.log)) {
+			this.adapter.log.debug(`[tibberLocal]: Pulse ASCII/OBIS (mode 1/4/5) parse result: ${JSON.stringify(PulseParseResults)}`);
+		}
 	}
 
 	/**

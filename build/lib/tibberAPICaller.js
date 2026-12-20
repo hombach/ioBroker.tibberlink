@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.TibberAPICaller = void 0;
 exports.isStatsResolutionInScope = isStatsResolutionInScope;
-const date_fns_1 = require("date-fns");
+const dateUtils_js_1 = require("./dateUtils.js");
 const tibber_api_1 = require("tibber-api");
 const projectUtils_js_1 = require("./projectUtils.js");
 const PRICE_SLOTS_REGULAR_DAY = 96;
@@ -25,7 +25,9 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
     async updateHomesFromAPI() {
         try {
             const Homes = await this.tibberQuery.getHomes();
-            this.adapter.log.debug(`[tibberAPICaller]: Got ${Homes.length} home(s) from tibber api: ${JSON.stringify(Homes.map(home => ({ id: home.id, appNickname: home.appNickname, features: home.features })))}`);
+            if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log)) {
+                this.adapter.log.debug(`[tibberAPICaller]: Got ${Homes.length} home(s) from tibber api: ${JSON.stringify(Homes.map(home => ({ id: home.id, appNickname: home.appNickname, features: home.features })))}`);
+            }
             const homeInfoList = [];
             for (const currentHome of Homes) {
                 if (!currentHome.id) {
@@ -95,7 +97,7 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
             }
             const currentPrice = pricesToday.find(p => {
                 const start = new Date(p.startsAt ?? ``);
-                const end = (0, date_fns_1.addMinutes)(start, 15);
+                const end = (0, dateUtils_js_1.addMinutes)(start, 15);
                 return now >= start && now < end;
             });
             if (!currentPrice) {
@@ -104,7 +106,9 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
             }
             await this.fetchPrice(homeId, "CurrentPrice", currentPrice);
             await this.fetchPriceRemainingAverage(homeId, "PricesToday.averageRemaining", pricesToday);
-            this.adapter.log.debug(`[tibberAPICaller]: Updated current price and remaining average for home ${homeId} from PricesToday: ${JSON.stringify(currentPrice)}`);
+            if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log)) {
+                this.adapter.log.debug(`[tibberAPICaller]: Updated current price and remaining average for home ${homeId} from PricesToday: ${JSON.stringify(currentPrice)}`);
+            }
             return true;
         }
         catch (error) {
@@ -200,7 +204,9 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
                 if (!(Array.isArray(pricesToday) && pricesToday.length > 0 && pricesToday[2]?.total)) {
                     throw new Error(`[tibberAPICaller]: Got invalid data structure from Tibber [you might not have a valid (or fully confirmed) contract]`);
                 }
-                this.adapter.log.debug(`[tibberAPICaller]: Got prices today from tibber api: ${JSON.stringify(pricesToday)} Force: ${forceUpdate}`);
+                if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log)) {
+                    this.adapter.log.debug(`[tibberAPICaller]: Got prices today from tibber api: ${JSON.stringify(pricesToday)} Force: ${forceUpdate}`);
+                }
                 void this.checkAndSetValue(`Homes.${homeId}.PricesToday.json`, JSON.stringify(pricesToday), `The prices today as json`);
                 this.fetchPriceAverage(homeId, `PricesToday.average`, pricesToday);
                 await this.fetchPriceRemainingAverage(homeId, `PricesToday.averageRemaining`, pricesToday);
@@ -263,7 +269,9 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
             morgen.setHours(0, 0, 0, 0);
             if (!exDate || exDate < morgen || forceUpdate) {
                 const pricesTomorrow = await this.tibberQuery.getTomorrowsEnergyPrices(homeId, resolution);
-                this.adapter.log.debug(`[tibberAPICaller]: Got prices tomorrow from tibber api: ${JSON.stringify(pricesTomorrow)} Force: ${forceUpdate}`);
+                if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log)) {
+                    this.adapter.log.debug(`[tibberAPICaller]: Got prices tomorrow from tibber api: ${JSON.stringify(pricesTomorrow)} Force: ${forceUpdate}`);
+                }
                 if (pricesTomorrow.length === 0 && !forceUpdate && Array.isArray(exPricesTomorrow) && exPricesTomorrow.length === 0) {
                     this.adapter.log.debug(`[tibberAPICaller]: Prices tomorrow still not available, states are already empty`);
                     return false;
@@ -485,8 +493,8 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
             if (!dateStr) {
                 continue;
             }
-            const entryDate = (0, date_fns_1.parseISO)(dateStr);
-            if (!(0, date_fns_1.isValid)(entryDate) || !(0, date_fns_1.isSameMonth)(entryDate, now)) {
+            const entryDate = (0, dateUtils_js_1.parseIsoDate)(dateStr);
+            if (!(0, dateUtils_js_1.isValidDate)(entryDate) || !(0, dateUtils_js_1.isSameMonth)(entryDate, now)) {
                 continue;
             }
             if (typeof entry.production === "number" && isFinite(entry.production) && entry.production >= 0) {
@@ -509,11 +517,11 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
             if (!dateStr) {
                 continue;
             }
-            const entryDate = (0, date_fns_1.parseISO)(dateStr);
-            if (!(0, date_fns_1.isValid)(entryDate)) {
+            const entryDate = (0, dateUtils_js_1.parseIsoDate)(dateStr);
+            if (!(0, dateUtils_js_1.isValidDate)(entryDate)) {
                 continue;
             }
-            if ((0, date_fns_1.isSameMonth)(entryDate, now)) {
+            if ((0, dateUtils_js_1.isSameMonth)(entryDate, now)) {
                 const value = entry.consumption;
                 if (typeof value === "number" && isFinite(value) && value >= 0) {
                     sum += value;

@@ -310,7 +310,9 @@ describe("TibberAPICaller – homes debug log", () => {
 	it("logs id, nickname and features but no name, e-mail, phone or address", async () => {
 		const { caller } = makeCaller();
 		const debug: string[] = [];
-		(caller as unknown as { adapter: { log: { debug: (m: string) => void } } }).adapter.log.debug = (m: string): void => {
+		const log = (caller as unknown as { adapter: { log: { level: string; debug: (m: string) => void } } }).adapter.log;
+		log.level = "debug";
+		log.debug = (m: string): void => {
 			debug.push(m);
 		};
 		const home = {

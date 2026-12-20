@@ -3,7 +3,7 @@ import * as utils from "@iobroker/adapter-core";
 import { CronJob } from "cron";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { addDays, format, isSameDay, roundToNearestMinutes } from "date-fns";
+import { addDays, floorToNearestMinutes, formatIsoWithOffset, isSameDay } from "./lib/dateUtils.js";
 import { PriceResolution, type IConfig } from "tibber-api";
 import {
 	buildUserAgent,
@@ -878,23 +878,13 @@ class Tibberlink extends utils.Adapter {
 											if (isIso8601WithOffset(state.val)) {
 												const dateWithTimeZone = new Date(state.val);
 												// floor to nearest 15-minute interval
-												// TODO remove after test: const minutes = dateWithTimeZone.getMinutes();
-												// TODO remove after test: dateWithTimeZone.setMinutes(Math.floor(minutes / 15) * 15, 0, 0);
-												const roundedDate = roundToNearestMinutes(dateWithTimeZone, { nearestTo: 15, roundingMethod: "floor" });
-												// floor to hour
-												// TODO remove after test: dateWithTimeZone.setMinutes(0, 0, 0);
-
-												// TODO remove after test: this.config.CalculatorList[calcChannel].chStartTime = dateWithTimeZone;
+												const roundedDate = floorToNearestMinutes(dateWithTimeZone, 15);
 												this.config.CalculatorList[calcChannel].chStartTime = roundedDate;
+												const formattedStart = formatIsoWithOffset(roundedDate);
 												this.log.debug(
-													`calculator settings state in home: ${homeIDToMatch} - channel: ${calcChannel} - changed to StartTime: ${format(
-														// TODO remove after test: dateWithTimeZone,
-														roundedDate,
-														"yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
-													)}`,
+													`calculator settings state in home: ${homeIDToMatch} - channel: ${calcChannel} - changed to StartTime: ${formattedStart}`,
 												);
-												// TODO remove after test: void this.setState(id, format(dateWithTimeZone, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"), true);
-												void this.setState(id, format(roundedDate, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"), true);
+												void this.setState(id, formattedStart, true);
 											} else {
 												this.log.warn(
 													`Invalid ISO-8601 format or missing timezone offset for channel: ${calcChannel} - chStartTime: ${state.val}`,
@@ -913,8 +903,7 @@ class Tibberlink extends utils.Adapter {
 												const dateWithTimeZone = new Date(state.val);
 												// floor to nearest 15-minute interval
 												// TODO remove after test: const minutes = dateWithTimeZone.getMinutes();
-												// TODO remove after test: dateWithTimeZone.setMinutes(Math.floor(minutes / 15) * 15, 0, 0);
-												const roundedDate = roundToNearestMinutes(dateWithTimeZone, { nearestTo: 15, roundingMethod: "floor" });
+												const roundedDate = floorToNearestMinutes(dateWithTimeZone, 15);
 												// floor to hour
 												// TODO remove after test:  dateWithTimeZone.setMinutes(0, 0, 0);
 
@@ -936,14 +925,11 @@ class Tibberlink extends utils.Adapter {
 												}
 												// STOP Warn long LTF
 
+												const formattedStop = formatIsoWithOffset(roundedDate);
 												this.log.debug(
-													`calculator settings state in home: ${homeIDToMatch} - channel: ${calcChannel} - changed to StopTime: ${format(
-														// TODO remove after test: dateWithTimeZone,
-														roundedDate,
-														"yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
-													)}`,
+													`calculator settings state in home: ${homeIDToMatch} - channel: ${calcChannel} - changed to StopTime: ${formattedStop}`,
 												);
-												void this.setState(id, format(roundedDate, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"), true);
+												void this.setState(id, formattedStop, true);
 											} else {
 												this.log.warn(
 													`Invalid ISO-8601 format or missing timezone offset for channel: ${calcChannel} - chStopTime: ${state.val}`,

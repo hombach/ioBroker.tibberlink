@@ -229,6 +229,18 @@ export function hashInstallationId(systemUuid?: string): string | undefined {
 	return createHash("sha256").update(`ioBroker.tibberlink:${systemUuid}`).digest("hex").slice(0, 16);
 }
 
+/**
+ * Returns true when debug-level (or silly-level) logging is active on the adapter logger.
+ * Use this to guard expensive formatting such as `JSON.stringify(...)` so it is skipped
+ * at normal ("info" / "warn" / "error") log levels.
+ *
+ * @param log - The ioBroker adapter logger.
+ * @returns true if `log.level` is `"debug"` or `"silly"`.
+ */
+export function isDebugLogEnabled(log: Pick<ioBroker.Logger, "level"> | undefined): boolean {
+	return log?.level === "debug" || log?.level === "silly";
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════════════════════════
  * ║  SHARED REGION — class ProjectUtils                                                            ║
  * ║  Keep this block IDENTICAL across all of my own ioBroker adapters                              ║
