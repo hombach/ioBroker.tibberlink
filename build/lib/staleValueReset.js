@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.StaleValueReset = exports.LIVE_FEED_POWER_STATES = exports.LIVE_FEED_INSTANT_STATES = exports.LOCAL_PULSE_POWER_STATES = exports.LOCAL_PULSE_INSTANT_STATES = exports.STALE_VALUES_CHECK_INTERVAL_MS = exports.STATE_QUALITY_CONNECTION_PROBLEM = exports.LOCAL_POLL_STALE_MARGIN_MS = exports.STALE_VALUES_TIMEOUT_MS = void 0;
 exports.staleTimeoutForPollInterval = staleTimeoutForPollInterval;
+const projectUtils_js_1 = require("./projectUtils.js");
 exports.STALE_VALUES_TIMEOUT_MS = 60_000;
 exports.LOCAL_POLL_STALE_MARGIN_MS = 15_000;
 exports.STATE_QUALITY_CONNECTION_PROBLEM = 0x02;
@@ -46,6 +47,7 @@ function staleTimeoutForPollInterval(pollIntervalMs) {
 }
 class StaleValueReset {
     adapter;
+    projectUtils;
     stateIds;
     powerStateIds;
     timeoutMs;
@@ -56,6 +58,7 @@ class StaleValueReset {
     stopped = false;
     constructor(adapter, stateIds, timeoutMs, label, powerStateIds = []) {
         this.adapter = adapter;
+        this.projectUtils = new projectUtils_js_1.ProjectUtils(adapter);
         this.stateIds = stateIds;
         this.powerStateIds = new Set(powerStateIds);
         this.timeoutMs = timeoutMs;
@@ -114,6 +117,7 @@ class StaleValueReset {
                 else {
                     await this.adapter.setStateAsync(id, { val: null, ack: true });
                 }
+                this.projectUtils.forgetValue(id);
                 reset.push(id);
             }
             catch (error) {

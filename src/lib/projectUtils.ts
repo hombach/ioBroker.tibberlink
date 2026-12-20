@@ -235,14 +235,14 @@ export function hashInstallationId(systemUuid?: string): string | undefined {
  * ║  (tibberlink, go-e-charger, chargemaster, goodwe-pv, teslafi, …).                              ║
  * ║  Everything ABOVE this banner is adapter-specific and must NOT be copied.                      ║
  * ║  When you change anything below, bump the date and propagate the block to the other adapters.  ║
- * ║  Last changed: 2026-12-03                                                                      ║
+ * ║  Last changed: 2026-12-20                                                                      ║
  * ═══════════════════════════════════════════════════════════════════════════════════════════════ */
 
-/** How long object IDs are remembered as existing before they are checked again (self-healing if a user deletes one). */
+/** How long object IDs and written values are remembered before they are checked / written again (self-healing). */
 export const KNOWN_OBJECTS_TTL_MS = 3_600_000;
 
-/** Object IDs known to exist, shared by all helpers of one adapter instance. */
-const knownObjects = new WeakMap<utils.AdapterInstance, { ids: Set<string>; since: number }>();
+/** Object IDs known to exist and values last written with ack, shared by all helpers of one adapter instance. */
+const knownObjects = new WeakMap<utils.AdapterInstance, { ids: Set<string>; values: Map<string, ioBroker.StateValue>; since: number }>();
 
 /**
  * ProjectUtils
@@ -260,19 +260,27 @@ export class ProjectUtils {
 	}
 
 	/**
-	 * Returns the set of object IDs known to exist. The set is shared by all ProjectUtils helpers of the
-	 * adapter instance and is reset every {@link KNOWN_OBJECTS_TTL_MS}, so an object deleted by the user
-	 * is created again at the latest after that time.
+	 * Returns the cache entry of the adapter instance; it is reset every {@link KNOWN_OBJECTS_TTL_MS}, so an object
+	 * deleted by the user is created again and every value is written again at the latest after that time.
+	 *
+	 * @returns The shared cache entry.
+	 */
+	private cacheEntry(): { ids: Set<string>; values: Map<string, ioBroker.StateValue>; since: number } {
+		let entry = knownObjects.get(this.adapter);
+		if (!entry || Date.now() - entry.since > KNOWN_OBJECTS_TTL_MS) {
+			entry = { ids: new Set<string>(), values: new Map<string, ioBroker.StateValue>(), since: Date.now() };
+			knownObjects.set(this.adapter, entry);
+		}
+		return entry;
+	}
+
+	/**
+	 * Returns the set of object IDs known to exist (shared by all ProjectUtils helpers of the adapter instance).
 	 *
 	 * @returns The shared set of relative object IDs.
 	 */
 	protected knownObjectIds(): Set<string> {
-		let entry = knownObjects.get(this.adapter);
-		if (!entry || Date.now() - entry.since > KNOWN_OBJECTS_TTL_MS) {
-			entry = { ids: new Set<string>(), since: Date.now() };
-			knownObjects.set(this.adapter, entry);
-		}
-		return entry.ids;
+		return this.cacheEntry().ids;
 	}
 
 	/**
@@ -304,11 +312,59 @@ export class ProjectUtils {
 	 * @param options - Delete options, e.g. `{ recursive: true }`.
 	 * @returns Resolves when the object is deleted.
 	 */
+	/**
+	 * Writes a value with ack, skipping the write if exactly this value was written by ProjectUtils before
+	 * (write-on-change). Only used for read-only states: writeable states (e.g. Settings.*) are always written,
+	 * so a user write with ack=false is never left unacknowledged.
+	 *
+	 * @param id - Relative state ID.
+	 * @param value - Value to write.
+	 * @param writeable - Whether the state is writeable by users.
+	 * @returns Resolves when the value is written (or skipped).
+	 */
+	private async writeValue(id: string, value: ioBroker.StateValue, writeable: boolean): Promise<void> {
+		const values = this.cacheEntry().values;
+		if (!writeable && values.has(id) && Object.is(values.get(id), value)) {
+			return;
+		}
+		await this.adapter.setState(id, { val: value, ack: true });
+		if (writeable) {
+			values.delete(id);
+		} else {
+			values.set(id, value);
+		}
+	}
+
+	/**
+	 * Forgets the last written value of a state (or of all states below a prefix ending with "."), so the next
+	 * checkAndSet* call writes it again. Call this whenever a state written by ProjectUtils is also written
+	 * directly with adapter.setState().
+	 *
+	 * @param idOrPrefix - Relative state ID, or a prefix ending with ".".
+	 */
+	forgetValue(idOrPrefix: string): void {
+		const values = this.cacheEntry().values;
+		if (idOrPrefix.endsWith(".")) {
+			for (const id of [...values.keys()]) {
+				if (id.startsWith(idOrPrefix)) {
+					values.delete(id);
+				}
+			}
+		} else {
+			values.delete(idOrPrefix);
+		}
+	}
+
 	protected async deleteObject(id: string, options?: ioBroker.DelObjectOptions): Promise<void> {
-		const ids = this.knownObjectIds();
+		const { ids, values } = this.cacheEntry();
 		for (const known of [...ids]) {
 			if (known === id || known.startsWith(`${id}.`)) {
 				ids.delete(known);
+			}
+		}
+		for (const known of [...values.keys()]) {
+			if (known === id || known.startsWith(`${id}.`)) {
+				values.delete(known);
 			}
 		}
 		await this.adapter.delObjectAsync(id, options);
@@ -431,23 +487,33 @@ export class ProjectUtils {
 	}
 
 	/**
-	 * Checks if the given input variable is effectively empty.
+	 * Checks if the given input variable is effectively empty (null, undefined, whitespace/quotes/brackets-only
+	 * string, empty array/object or array of empty elements). Allocation-free replacement for the former
+	 * `JSON.stringify(...).replace(...)` check.
 	 *
-	 * This method examines the provided `inputVar` to determine if it contains any meaningful data.
-	 * It performs a series of transformations to strip out whitespace and common punctuation, then checks if the result is an empty string.
-	 *
-	 * @param inputVar - The state variable to check, which can be of type `ioBroker.State`, `null`, or `undefined`.
+	 * @param inputVar - The variable to check (typically an `ioBroker.State`, `null`, or `undefined`).
 	 * @returns A boolean indicating whether the input variable is considered empty (`true` if empty, `false` otherwise).
 	 */
-	private isLikeEmpty(inputVar: ioBroker.State | null | undefined): boolean {
-		if (typeof inputVar !== "undefined" && inputVar !== null) {
-			const sTemp = JSON.stringify(inputVar).replace(/[\s"'[\]{}]/g, "");
-			if (sTemp !== "") {
-				return false;
-			}
+	isLikeEmpty(inputVar: unknown): boolean {
+		if (inputVar === undefined || inputVar === null) {
 			return true;
 		}
-		return true;
+		switch (typeof inputVar) {
+			case "string":
+				return isEmptyText(inputVar);
+			case "object":
+				if (Array.isArray(inputVar)) {
+					return inputVar.every(item => this.isLikeEmpty(item));
+				}
+				for (const key in inputVar) {
+					if (Object.prototype.hasOwnProperty.call(inputVar, key) && !isEmptyText(key)) {
+						return false;
+					}
+				}
+				return true;
+			default:
+				return false; // numbers (incl. 0) and booleans (incl. false) are content
+		}
 	}
 
 	/**
@@ -485,7 +551,7 @@ export class ProjectUtils {
 			await this.ensureObject(stateName, { type: "state", common: commonObj, native: {} }, forceMode);
 
 			if (!dontUpdate || !(await this.adapter.getStateAsync(stateName))) {
-				await this.adapter.setState(stateName, { val: value, ack: true });
+				await this.writeValue(stateName, value, writeable);
 			}
 		}
 	}
@@ -537,7 +603,7 @@ export class ProjectUtils {
 			await this.ensureObject(stateName, { type: "state", common: commonObj, native: {} }, forceMode);
 
 			if (!dontUpdate || !(await this.adapter.getStateAsync(stateName))) {
-				await this.adapter.setState(stateName, { val: value, ack: true });
+				await this.writeValue(stateName, value, writeable);
 			}
 		}
 	}
@@ -576,7 +642,7 @@ export class ProjectUtils {
 			await this.ensureObject(stateName, { type: "state", common: commonObj, native: {} }, forceMode);
 
 			if (!dontUpdate || !(await this.adapter.getStateAsync(stateName))) {
-				await this.adapter.setState(stateName, { val: value, ack: true });
+				await this.writeValue(stateName, value, writeable);
 			}
 		}
 	}
@@ -705,6 +771,23 @@ export class ProjectUtils {
 		// Construct the final error message string with status, context, and error messages
 		return `Error (${err.statusMessage || err.statusText || "Unknown Status"}) occurred during: -${context}- : ${errorMessages}`;
 	}
+}
+
+/**
+ * Whether a text consists only of whitespace, quotes and brackets (the characters the former
+ * JSON-based check stripped), without allocating.
+ *
+ * @param text - Text to check.
+ * @returns true if the text has no other characters.
+ */
+function isEmptyText(text: string): boolean {
+	for (let i = 0; i < text.length; i++) {
+		const c = text[i];
+		if (!(c === '"' || c === "'" || c === "[" || c === "]" || c === "{" || c === "}" || c.trim() === "")) {
+			return false;
+		}
+	}
+	return true;
 }
 
 /**

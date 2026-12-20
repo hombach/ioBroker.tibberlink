@@ -108,6 +108,44 @@ describe("StaleValueReset", () => {
 		assert.strictEqual(store.qualities[`${P}.Power`], 2);
 	});
 
+	it("invalidates ProjectUtils write-on-change cache when resetting power to 0 (q=2) so fresh 0 resets q back to 0", async () => {
+		const { reset, adapter, store } = setup();
+		const local = new TibberLocal(adapter) as unknown as {
+			checkAndSetValueNumber(id: string, v: number): Promise<void>;
+		};
+		// Write 0 via ProjectUtils BEFORE the outage (e.g. powerProduction = 0 at night) so 0 is cached
+		await local.checkAndSetValueNumber(`${P}.Power`, 0);
+		assert.strictEqual(store.states[`${P}.Power`], 0);
+		assert.strictEqual(store.qualities[`${P}.Power`], 0);
+
+		// Outage: stale reset marks Power as 0 with q = 2 and forgets cached value
+		const resetIds = await reset.check(Date.now() + 61_000);
+		assert.deepStrictEqual(resetIds, [`${P}.Power`]);
+		assert.strictEqual(store.states[`${P}.Power`], 0);
+		assert.strictEqual(store.qualities[`${P}.Power`], 2);
+
+		// Recovery with the SAME value 0: must NOT be skipped by write-on-change, so q goes back to 0
+		await local.checkAndSetValueNumber(`${P}.Power`, 0);
+		assert.strictEqual(store.states[`${P}.Power`], 0);
+		assert.strictEqual(store.qualities[`${P}.Power`], 0);
+	});
+
+	it("invalidates ProjectUtils write-on-change cache when resetting non-power state to null so same fresh value writes again", async () => {
+		const { reset, adapter, store } = setup();
+		const local = new TibberLocal(adapter) as unknown as {
+			checkAndSetValueNumber(id: string, v: number): Promise<void>;
+		};
+		await local.checkAndSetValueNumber(`${P}.Voltage_L1`, 230);
+		assert.strictEqual(store.states[`${P}.Voltage_L1`], 230);
+
+		await reset.check(Date.now() + 61_000);
+		assert.strictEqual(store.states[`${P}.Voltage_L1`], null);
+
+		// Recovery with the SAME value 230: must write 230 again instead of leaving null stuck
+		await local.checkAndSetValueNumber(`${P}.Voltage_L1`, 230);
+		assert.strictEqual(store.states[`${P}.Voltage_L1`], 230);
+	});
+
 	it("does nothing after stop", async () => {
 		const { reset, store } = setup();
 		injectState(store, `${P}.Power`, 500);
