@@ -125,13 +125,16 @@ class ProjectUtils {
     constructor(adapter) {
         this.adapter = adapter;
     }
-    knownObjectIds() {
+    cacheEntry() {
         let entry = knownObjects.get(this.adapter);
         if (!entry || Date.now() - entry.since > exports.KNOWN_OBJECTS_TTL_MS) {
-            entry = { ids: new Set(), since: Date.now() };
+            entry = { ids: new Set(), values: new Map(), since: Date.now() };
             knownObjects.set(this.adapter, entry);
         }
-        return entry.ids;
+        return entry;
+    }
+    knownObjectIds() {
+        return this.cacheEntry().ids;
     }
     async ensureObject(id, obj, forceMode = false) {
         const ids = this.knownObjectIds();
@@ -143,11 +146,42 @@ class ProjectUtils {
         }
         ids.add(id);
     }
+    async writeValue(id, value, writeable) {
+        const values = this.cacheEntry().values;
+        if (!writeable && values.has(id) && Object.is(values.get(id), value)) {
+            return;
+        }
+        await this.adapter.setState(id, { val: value, ack: true });
+        if (writeable) {
+            values.delete(id);
+        }
+        else {
+            values.set(id, value);
+        }
+    }
+    forgetValue(idOrPrefix) {
+        const values = this.cacheEntry().values;
+        if (idOrPrefix.endsWith(".")) {
+            for (const id of [...values.keys()]) {
+                if (id.startsWith(idOrPrefix)) {
+                    values.delete(id);
+                }
+            }
+        }
+        else {
+            values.delete(idOrPrefix);
+        }
+    }
     async deleteObject(id, options) {
-        const ids = this.knownObjectIds();
+        const { ids, values } = this.cacheEntry();
         for (const known of [...ids]) {
             if (known === id || known.startsWith(`${id}.`)) {
                 ids.delete(known);
+            }
+        }
+        for (const known of [...values.keys()]) {
+            if (known === id || known.startsWith(`${id}.`)) {
+                values.delete(known);
             }
         }
         await this.adapter.delObjectAsync(id, options);
@@ -226,14 +260,25 @@ class ProjectUtils {
         }
     }
     isLikeEmpty(inputVar) {
-        if (typeof inputVar !== "undefined" && inputVar !== null) {
-            const sTemp = JSON.stringify(inputVar).replace(/[\s"'[\]{}]/g, "");
-            if (sTemp !== "") {
-                return false;
-            }
+        if (inputVar === undefined || inputVar === null) {
             return true;
         }
-        return true;
+        switch (typeof inputVar) {
+            case "string":
+                return isEmptyText(inputVar);
+            case "object":
+                if (Array.isArray(inputVar)) {
+                    return inputVar.every(item => this.isLikeEmpty(item));
+                }
+                for (const key in inputVar) {
+                    if (Object.prototype.hasOwnProperty.call(inputVar, key) && !isEmptyText(key)) {
+                        return false;
+                    }
+                }
+                return true;
+            default:
+                return false;
+        }
     }
     async checkAndSetValue(stateName, value, description = "-", role = "text", writeable = false, dontUpdate = false, forceMode = false) {
         if (value?.trim()?.length) {
@@ -247,7 +292,7 @@ class ProjectUtils {
             };
             await this.ensureObject(stateName, { type: "state", common: commonObj, native: {} }, forceMode);
             if (!dontUpdate || !(await this.adapter.getStateAsync(stateName))) {
-                await this.adapter.setState(stateName, { val: value, ack: true });
+                await this.writeValue(stateName, value, writeable);
             }
         }
     }
@@ -267,7 +312,7 @@ class ProjectUtils {
             };
             await this.ensureObject(stateName, { type: "state", common: commonObj, native: {} }, forceMode);
             if (!dontUpdate || !(await this.adapter.getStateAsync(stateName))) {
-                await this.adapter.setState(stateName, { val: value, ack: true });
+                await this.writeValue(stateName, value, writeable);
             }
         }
     }
@@ -283,7 +328,7 @@ class ProjectUtils {
             };
             await this.ensureObject(stateName, { type: "state", common: commonObj, native: {} }, forceMode);
             if (!dontUpdate || !(await this.adapter.getStateAsync(stateName))) {
-                await this.adapter.setState(stateName, { val: value, ack: true });
+                await this.writeValue(stateName, value, writeable);
             }
         }
     }
@@ -356,6 +401,15 @@ class ProjectUtils {
     }
 }
 exports.ProjectUtils = ProjectUtils;
+function isEmptyText(text) {
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (!(c === '"' || c === "'" || c === "[" || c === "]" || c === "{" || c === "}" || c.trim() === "")) {
+            return false;
+        }
+    }
+    return true;
+}
 function pricesTomorrowAttemptDelayMs(attempt, rand = Math.random) {
     const [min, max] = attempt <= 1 ? [0, 3] : [4, 6];
     return Math.floor((min + rand() * (max - min)) * 60 * 1000);

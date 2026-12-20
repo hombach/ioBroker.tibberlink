@@ -10,6 +10,7 @@
  */
 
 import type * as utils from "@iobroker/adapter-core";
+import { ProjectUtils } from "./projectUtils.js";
 
 /** Time without new data after which instantaneous values are considered stale (Christian: "about one minute"). */
 export const STALE_VALUES_TIMEOUT_MS = 60_000;
@@ -95,6 +96,7 @@ export function staleTimeoutForPollInterval(pollIntervalMs: number): number {
  */
 export class StaleValueReset {
 	private readonly adapter: utils.AdapterInstance;
+	private readonly projectUtils: ProjectUtils;
 	private readonly stateIds: string[];
 	private readonly powerStateIds: ReadonlySet<string>;
 	private readonly timeoutMs: number;
@@ -115,6 +117,7 @@ export class StaleValueReset {
 	 */
 	constructor(adapter: utils.AdapterInstance, stateIds: string[], timeoutMs: number, label: string, powerStateIds: string[] = []) {
 		this.adapter = adapter;
+		this.projectUtils = new ProjectUtils(adapter);
 		this.stateIds = stateIds;
 		this.powerStateIds = new Set(powerStateIds);
 		this.timeoutMs = timeoutMs;
@@ -191,6 +194,9 @@ export class StaleValueReset {
 				} else {
 					await this.adapter.setStateAsync(id, { val: null, ack: true });
 				}
+				// Invalidate ProjectUtils's write-on-change cache so fresh data after recovery always writes
+				// (even when the fresh power value is 0, which must reset q from 2 back to 0).
+				this.projectUtils.forgetValue(id);
 
 				reset.push(id);
 			} catch (error) {
