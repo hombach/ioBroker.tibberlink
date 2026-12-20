@@ -11,6 +11,7 @@ exports.toBoolean = toBoolean;
 exports.isIso8601WithOffset = isIso8601WithOffset;
 exports.buildUserAgent = buildUserAgent;
 exports.hashInstallationId = hashInstallationId;
+exports.isDebugLogEnabled = isDebugLogEnabled;
 exports.pricesTomorrowAttemptDelayMs = pricesTomorrowAttemptDelayMs;
 const node_crypto_1 = require("node:crypto");
 var enCalcType;
@@ -117,6 +118,9 @@ function hashInstallationId(systemUuid) {
         return undefined;
     }
     return (0, node_crypto_1.createHash)("sha256").update(`ioBroker.tibberlink:${systemUuid}`).digest("hex").slice(0, 16);
+}
+function isDebugLogEnabled(log) {
+    return log?.level === "debug" || log?.level === "silly";
 }
 exports.KNOWN_OBJECTS_TTL_MS = 3_600_000;
 const knownObjects = new WeakMap();

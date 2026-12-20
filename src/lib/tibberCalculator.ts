@@ -1,7 +1,7 @@
 import type * as utils from "@iobroker/adapter-core";
-import { addDays, addMinutes, format, parseISO } from "date-fns";
+import { addDays, addMinutes, formatHour, formatIsoWithOffset, parseIsoDate } from "./dateUtils.js";
 import type { IPrice } from "tibber-api";
-import { ProjectUtils, enCalcType, getCalcTypeDescription, toBoolean } from "./projectUtils.js";
+import { ProjectUtils, enCalcType, getCalcTypeDescription, isDebugLogEnabled, toBoolean } from "./projectUtils.js";
 
 /**
  * TibberCalculator
@@ -1345,23 +1345,16 @@ export class TibberCalculator extends ProjectUtils {
 
 				//#region *** Write start and stop time of determined block to data points ***
 				const beginDate = new Date(filteredPrices[startIndex]?.startsAt ?? Date.now());
-				void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.BlockStartFullHour`, format(beginDate, "H"), true);
+				void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.BlockStartFullHour`, formatHour(beginDate), true);
 				void this.adapter.setState(
 					`Homes.${channelConfig.chHomeID}.Calculations.${channel}.BlockStart`,
 					filteredPrices[startIndex]?.startsAt ?? Date.now(),
 					true,
 				);
 				const endDate = new Date(filteredPrices[startIndex + n - 1]?.startsAt ?? Date.now());
-				void this.adapter.setState(
-					`Homes.${channelConfig.chHomeID}.Calculations.${channel}.BlockEndFullHour`,
-					format(addMinutes(endDate, 15), "H"),
-					true,
-				);
-				void this.adapter.setState(
-					`Homes.${channelConfig.chHomeID}.Calculations.${channel}.BlockEnd`,
-					format(addMinutes(endDate, 15), "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"),
-					true,
-				);
+				const blockEnd = addMinutes(endDate, 15);
+				void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.BlockEndFullHour`, formatHour(blockEnd), true);
+				void this.adapter.setState(`Homes.${channelConfig.chHomeID}.Calculations.${channel}.BlockEnd`, formatIsoWithOffset(blockEnd), true);
 				//#endregion
 			}
 			await this.setChannelOutStates(channel, valueToSet);
@@ -1464,15 +1457,17 @@ export class TibberCalculator extends ProjectUtils {
 					}
 				}
 
-				this.adapter.log.debug(
-					`[tibberCalculator]: channel ${channel} SBB-type result - cheap: ${cheapTimeSlots.map(timeSlot => timeSlot.total).join(", ")}`,
-				);
-				this.adapter.log.debug(
-					`[tibberCalculator]: channel ${channel} SBB-type result - normal: ${normalTimeSlots.map(timeSlot => timeSlot.total).join(", ")}`,
-				);
-				this.adapter.log.debug(
-					`[tibberCalculator]: channel ${channel} SBB-type result - expensive: ${expensiveTimeSlots.map(timeSlot => timeSlot.total).join(", ")}`,
-				);
+				if (isDebugLogEnabled(this.adapter.log)) {
+					this.adapter.log.debug(
+						`[tibberCalculator]: channel ${channel} SBB-type result - cheap: ${cheapTimeSlots.map(timeSlot => timeSlot.total).join(", ")}`,
+					);
+					this.adapter.log.debug(
+						`[tibberCalculator]: channel ${channel} SBB-type result - normal: ${normalTimeSlots.map(timeSlot => timeSlot.total).join(", ")}`,
+					);
+					this.adapter.log.debug(
+						`[tibberCalculator]: channel ${channel} SBB-type result - expensive: ${expensiveTimeSlots.map(timeSlot => timeSlot.total).join(", ")}`,
+					);
+				}
 
 				const resultCheap: boolean[] = cheapTimeSlots.map((entry: IPrice) => checkQuarterMatch(entry));
 				//const resultNormal: boolean[] = normalTimeSlots.map((entry: IPrice) => checkQuarterMatch(entry));
@@ -1546,15 +1541,17 @@ export class TibberCalculator extends ProjectUtils {
 					}
 				}
 
-				this.adapter.log.debug(
-					`[tibberCalculator]: channel ${channel} SBB-type result - cheap prices: ${cheapTimeSlots.map(slot => slot.total).join(", ")}`,
-				);
-				this.adapter.log.debug(
-					`[tibberCalculator]: channel ${channel} SBB-type result - normal prices: ${normalTimeSlots.map(slot => slot.total).join(", ")}`,
-				);
-				this.adapter.log.debug(
-					`[tibberCalculator]: channel ${channel} SBB-type result - expensive prices: ${expensiveTimeSlots.map(slot => slot.total).join(", ")}`,
-				);
+				if (isDebugLogEnabled(this.adapter.log)) {
+					this.adapter.log.debug(
+						`[tibberCalculator]: channel ${channel} SBB-type result - cheap prices: ${cheapTimeSlots.map(slot => slot.total).join(", ")}`,
+					);
+					this.adapter.log.debug(
+						`[tibberCalculator]: channel ${channel} SBB-type result - normal prices: ${normalTimeSlots.map(slot => slot.total).join(", ")}`,
+					);
+					this.adapter.log.debug(
+						`[tibberCalculator]: channel ${channel} SBB-type result - expensive prices: ${expensiveTimeSlots.map(slot => slot.total).join(", ")}`,
+					);
+				}
 
 				const resultCheap: boolean[] = cheapTimeSlots.map((entry: IPrice) => checkQuarterMatch(entry));
 				const resultNormal: boolean[] = normalTimeSlots.map((entry: IPrice) => checkQuarterMatch(entry));
@@ -1897,8 +1894,8 @@ export class TibberCalculator extends ProjectUtils {
 		const newStartTime = addDays(chStartTime, chRepeatDays);
 		const newStopTime = addDays(chStopTime, chRepeatDays);
 
-		void this.adapter.setState(`Homes.${chHomeID}.Calculations.${channel}.StartTime`, format(newStartTime, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"), true);
-		void this.adapter.setState(`Homes.${chHomeID}.Calculations.${channel}.StopTime`, format(newStopTime, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"), true);
+		void this.adapter.setState(`Homes.${chHomeID}.Calculations.${channel}.StartTime`, formatIsoWithOffset(newStartTime), true);
+		void this.adapter.setState(`Homes.${chHomeID}.Calculations.${channel}.StopTime`, formatIsoWithOffset(newStopTime), true);
 
 		this.adapter.config.CalculatorList[channel].chStartTime = addDays(chStartTime, chRepeatDays);
 		this.adapter.config.CalculatorList[channel].chStopTime = addDays(chStopTime, chRepeatDays);
@@ -1913,7 +1910,7 @@ export class TibberCalculator extends ProjectUtils {
  */
 export function checkQuarterMatch(entry: IPrice): boolean {
 	const now = new Date();
-	const start = parseISO(entry.startsAt ?? "");
+	const start = parseIsoDate(entry.startsAt ?? "");
 	const end = addMinutes(start, 15);
 	return now >= start && now < end;
 }

@@ -1,5 +1,5 @@
 import type * as utils from "@iobroker/adapter-core";
-import { addMinutes, isSameMonth, isValid, parseISO } from "date-fns";
+import { addMinutes, isSameMonth, isValidDate, parseIsoDate } from "./dateUtils.js";
 import {
 	EnergyResolution,
 	TibberQuery,
@@ -13,7 +13,7 @@ import {
 	PriceRangeResolution,
 	type PriceResolution,
 } from "tibber-api";
-import { ProjectUtils, type IHomeInfo, type StatsScope } from "./projectUtils.js";
+import { isDebugLogEnabled, ProjectUtils, type IHomeInfo, type StatsScope } from "./projectUtils.js";
 
 /** Number of quarter-hour price slots on a regular day. */
 const PRICE_SLOTS_REGULAR_DAY = 96;
@@ -64,11 +64,13 @@ export class TibberAPICaller extends ProjectUtils {
 			const Homes = await this.tibberQuery.getHomes();
 			// Log only technical data: the full answer contains name, e-mail, phone and address of the account owner,
 			// and debug logs are often posted publicly in issues and forum threads.
-			this.adapter.log.debug(
-				`[tibberAPICaller]: Got ${Homes.length} home(s) from tibber api: ${JSON.stringify(
-					Homes.map(home => ({ id: home.id, appNickname: home.appNickname, features: home.features })),
-				)}`,
-			);
+			if (isDebugLogEnabled(this.adapter.log)) {
+				this.adapter.log.debug(
+					`[tibberAPICaller]: Got ${Homes.length} home(s) from tibber api: ${JSON.stringify(
+						Homes.map(home => ({ id: home.id, appNickname: home.appNickname, features: home.features })),
+					)}`,
+				);
+			}
 			const homeInfoList: IHomeInfo[] = [];
 			for (const currentHome of Homes) {
 				if (!currentHome.id) {
@@ -187,9 +189,11 @@ export class TibberAPICaller extends ProjectUtils {
 			// use found price info
 			await this.fetchPrice(homeId, "CurrentPrice", currentPrice);
 			await this.fetchPriceRemainingAverage(homeId, "PricesToday.averageRemaining", pricesToday);
-			this.adapter.log.debug(
-				`[tibberAPICaller]: Updated current price and remaining average for home ${homeId} from PricesToday: ${JSON.stringify(currentPrice)}`,
-			);
+			if (isDebugLogEnabled(this.adapter.log)) {
+				this.adapter.log.debug(
+					`[tibberAPICaller]: Updated current price and remaining average for home ${homeId} from PricesToday: ${JSON.stringify(currentPrice)}`,
+				);
+			}
 			return true;
 		} catch (error: unknown) {
 			const msg = this.generateErrorMessage(error, `update of current price from PricesToday`);
@@ -339,7 +343,9 @@ export class TibberAPICaller extends ProjectUtils {
 				if (!(Array.isArray(pricesToday) && pricesToday.length > 0 && pricesToday[2]?.total)) {
 					throw new Error(`[tibberAPICaller]: Got invalid data structure from Tibber [you might not have a valid (or fully confirmed) contract]`);
 				}
-				this.adapter.log.debug(`[tibberAPICaller]: Got prices today from tibber api: ${JSON.stringify(pricesToday)} Force: ${forceUpdate}`);
+				if (isDebugLogEnabled(this.adapter.log)) {
+					this.adapter.log.debug(`[tibberAPICaller]: Got prices today from tibber api: ${JSON.stringify(pricesToday)} Force: ${forceUpdate}`);
+				}
 				void this.checkAndSetValue(`Homes.${homeId}.PricesToday.json`, JSON.stringify(pricesToday), `The prices today as json`);
 				this.fetchPriceAverage(homeId, `PricesToday.average`, pricesToday);
 				await this.fetchPriceRemainingAverage(homeId, `PricesToday.averageRemaining`, pricesToday);
@@ -423,7 +429,9 @@ export class TibberAPICaller extends ProjectUtils {
 			morgen.setHours(0, 0, 0, 0); // sets clock to 0:00
 			if (!exDate || exDate < morgen || forceUpdate) {
 				const pricesTomorrow = await this.tibberQuery.getTomorrowsEnergyPrices(homeId, resolution);
-				this.adapter.log.debug(`[tibberAPICaller]: Got prices tomorrow from tibber api: ${JSON.stringify(pricesTomorrow)} Force: ${forceUpdate}`);
+				if (isDebugLogEnabled(this.adapter.log)) {
+					this.adapter.log.debug(`[tibberAPICaller]: Got prices tomorrow from tibber api: ${JSON.stringify(pricesTomorrow)} Force: ${forceUpdate}`);
+				}
 				if (pricesTomorrow.length === 0 && !forceUpdate && Array.isArray(exPricesTomorrow) && exPricesTomorrow.length === 0) {
 					// Already emptied by an earlier poll today: rewriting ~500 empty slot states on every retry
 					// (13:01 loop, afternoon retry) would only cause state writes without any change.
@@ -748,8 +756,8 @@ export class TibberAPICaller extends ProjectUtils {
 			if (!dateStr) {
 				continue;
 			}
-			const entryDate = parseISO(dateStr);
-			if (!isValid(entryDate) || !isSameMonth(entryDate, now)) {
+			const entryDate = parseIsoDate(dateStr);
+			if (!isValidDate(entryDate) || !isSameMonth(entryDate, now)) {
 				continue;
 			}
 			if (typeof entry.production === "number" && isFinite(entry.production) && entry.production >= 0) {
@@ -784,8 +792,8 @@ export class TibberAPICaller extends ProjectUtils {
 			if (!dateStr) {
 				continue;
 			}
-			const entryDate = parseISO(dateStr);
-			if (!isValid(entryDate)) {
+			const entryDate = parseIsoDate(dateStr);
+			if (!isValidDate(entryDate)) {
 				continue;
 			}
 			if (isSameMonth(entryDate, now)) {

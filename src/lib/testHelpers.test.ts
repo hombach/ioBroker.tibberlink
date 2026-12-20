@@ -41,6 +41,8 @@ export function createMockAdapter(config: Record<string, unknown> = {}): {
 			...config,
 		},
 		log: {
+			level: "info" as ioBroker.LogLevel,
+			silly: (_msg: string) => {},
 			debug: (_msg: string) => {},
 			info: (_msg: string) => {},
 			warn: (_msg: string) => {},

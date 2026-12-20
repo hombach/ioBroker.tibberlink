@@ -37,7 +37,7 @@ const utils = __importStar(require("@iobroker/adapter-core"));
 const cron_1 = require("cron");
 const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
-const date_fns_1 = require("date-fns");
+const dateUtils_js_1 = require("./lib/dateUtils.js");
 const tibber_api_1 = require("tibber-api");
 const projectUtils_js_1 = require("./lib/projectUtils.js");
 const tibberAPICaller_js_1 = require("./lib/tibberAPICaller.js");
@@ -692,10 +692,11 @@ class Tibberlink extends utils.Adapter {
                                         if (typeof state.val === "string") {
                                             if ((0, projectUtils_js_1.isIso8601WithOffset)(state.val)) {
                                                 const dateWithTimeZone = new Date(state.val);
-                                                const roundedDate = (0, date_fns_1.roundToNearestMinutes)(dateWithTimeZone, { nearestTo: 15, roundingMethod: "floor" });
+                                                const roundedDate = (0, dateUtils_js_1.floorToNearestMinutes)(dateWithTimeZone, 15);
                                                 this.config.CalculatorList[calcChannel].chStartTime = roundedDate;
-                                                this.log.debug(`calculator settings state in home: ${homeIDToMatch} - channel: ${calcChannel} - changed to StartTime: ${(0, date_fns_1.format)(roundedDate, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX")}`);
-                                                void this.setState(id, (0, date_fns_1.format)(roundedDate, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"), true);
+                                                const formattedStart = (0, dateUtils_js_1.formatIsoWithOffset)(roundedDate);
+                                                this.log.debug(`calculator settings state in home: ${homeIDToMatch} - channel: ${calcChannel} - changed to StartTime: ${formattedStart}`);
+                                                void this.setState(id, formattedStart, true);
                                             }
                                             else {
                                                 this.log.warn(`Invalid ISO-8601 format or missing timezone offset for channel: ${calcChannel} - chStartTime: ${state.val}`);
@@ -709,15 +710,16 @@ class Tibberlink extends utils.Adapter {
                                         if (typeof state.val === "string") {
                                             if ((0, projectUtils_js_1.isIso8601WithOffset)(state.val)) {
                                                 const dateWithTimeZone = new Date(state.val);
-                                                const roundedDate = (0, date_fns_1.roundToNearestMinutes)(dateWithTimeZone, { nearestTo: 15, roundingMethod: "floor" });
+                                                const roundedDate = (0, dateUtils_js_1.floorToNearestMinutes)(dateWithTimeZone, 15);
                                                 this.config.CalculatorList[calcChannel].chStopTime = roundedDate;
                                                 const startTime = this.config.CalculatorList[calcChannel].chStartTime;
-                                                if (!(0, date_fns_1.isSameDay)(roundedDate, startTime) && !(0, date_fns_1.isSameDay)(roundedDate, (0, date_fns_1.addDays)(startTime, 1))) {
+                                                if (!(0, dateUtils_js_1.isSameDay)(roundedDate, startTime) && !(0, dateUtils_js_1.isSameDay)(roundedDate, (0, dateUtils_js_1.addDays)(startTime, 1))) {
                                                     this.log.warn(`StopTime for channel ${calcChannel} is not the same or next day as StartTime! StartTime: ${startTime.toISOString()}, StopTime: ${roundedDate.toISOString()}`);
                                                     this.log.warn(`Setting StopTime outside the feasible range (same or next day as StartTime) can lead to errors in calculations or unexpected behavior. Please verify your configuration.`);
                                                 }
-                                                this.log.debug(`calculator settings state in home: ${homeIDToMatch} - channel: ${calcChannel} - changed to StopTime: ${(0, date_fns_1.format)(roundedDate, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX")}`);
-                                                void this.setState(id, (0, date_fns_1.format)(roundedDate, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX"), true);
+                                                const formattedStop = (0, dateUtils_js_1.formatIsoWithOffset)(roundedDate);
+                                                this.log.debug(`calculator settings state in home: ${homeIDToMatch} - channel: ${calcChannel} - changed to StopTime: ${formattedStop}`);
+                                                void this.setState(id, formattedStop, true);
                                             }
                                             else {
                                                 this.log.warn(`Invalid ISO-8601 format or missing timezone offset for channel: ${calcChannel} - chStopTime: ${state.val}`);

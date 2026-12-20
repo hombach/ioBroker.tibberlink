@@ -208,7 +208,9 @@ class TibberDataAPI extends projectUtils_js_1.ProjectUtils {
         for (const device of devices) {
             try {
                 const detail = await this.fetchDevice(accessToken, homeId, device.id);
-                this.adapter.log.debug(`[tibberDataAPI]: device "${detail.info?.name ?? detail.id}" caps=${JSON.stringify(detail.capabilities ?? [])}`);
+                if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log)) {
+                    this.adapter.log.debug(`[tibberDataAPI]: device "${detail.info?.name ?? detail.id}" caps=${JSON.stringify(detail.capabilities ?? [])}`);
+                }
                 if (this.isVehicle(detail)) {
                     await this.writeVehicleStates(detail, homeId);
                 }
@@ -216,7 +218,9 @@ class TibberDataAPI extends projectUtils_js_1.ProjectUtils {
                     await this.writeChargerStates(detail, homeId);
                 }
                 else {
-                    this.adapter.log.debug(`[tibberDataAPI]: device "${detail.info?.name ?? detail.id}" is neither vehicle nor charger — skipping (caps: ${(detail.capabilities ?? []).map(c => c.id).join(", ") || "none"})`);
+                    if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log)) {
+                        this.adapter.log.debug(`[tibberDataAPI]: device "${detail.info?.name ?? detail.id}" is neither vehicle nor charger — skipping (caps: ${(detail.capabilities ?? []).map(c => c.id).join(", ") || "none"})`);
+                    }
                 }
             }
             catch (error) {
@@ -246,7 +250,9 @@ class TibberDataAPI extends projectUtils_js_1.ProjectUtils {
         const displayName = device.info?.name ?? vin;
         const caps = device.capabilities ?? [];
         const findCap = (id) => caps.find(c => c.id === id);
-        this.adapter.log.debug(`[tibberDataAPI]: writing states for vehicle "${displayName}" (VIN: ${vin}), caps: ${caps.map(c => c.id).join(", ") || "none"}`);
+        if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log)) {
+            this.adapter.log.debug(`[tibberDataAPI]: writing states for vehicle "${displayName}" (VIN: ${vin}), caps: ${caps.map(c => c.id).join(", ") || "none"}`);
+        }
         const basePath = `Vehicles.${vin}`;
         await this.checkAndSetDevice("Vehicles");
         await this.checkAndSetChannel(basePath, displayName);
@@ -281,7 +287,9 @@ class TibberDataAPI extends projectUtils_js_1.ProjectUtils {
         const key = this.parseDeviceKey(device.externalId, device.id);
         const displayName = device.info?.name ?? key;
         const caps = device.capabilities ?? [];
-        this.adapter.log.debug(`[tibberDataAPI]: writing states for charger "${displayName}" (${key}), caps: ${caps.map(c => c.id).join(", ") || "none"}`);
+        if ((0, projectUtils_js_1.isDebugLogEnabled)(this.adapter.log)) {
+            this.adapter.log.debug(`[tibberDataAPI]: writing states for charger "${displayName}" (${key}), caps: ${caps.map(c => c.id).join(", ") || "none"}`);
+        }
         const basePath = `Chargers.${key}`;
         await this.checkAndSetDevice("Chargers");
         await this.checkAndSetChannel(basePath, displayName);

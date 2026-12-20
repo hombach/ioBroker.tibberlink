@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.TibberCharts = void 0;
 exports.parseCalculationOutput = parseCalculationOutput;
-const date_fns_1 = require("date-fns");
+const dateUtils_js_1 = require("./dateUtils.js");
 const projectUtils_js_1 = require("./projectUtils.js");
 class TibberCharts extends projectUtils_js_1.ProjectUtils {
     constructor(adapter) {
@@ -26,11 +26,11 @@ class TibberCharts extends projectUtils_js_1.ProjectUtils {
             }
             if (typeof this.adapter.config.FlexGraphPastCutOff === "number" && typeof this.adapter.config.FlexGraphFutureCutOff === "number") {
                 const now = new Date();
-                const pastCutoff = (0, date_fns_1.subHours)(now, this.adapter.config.FlexGraphPastCutOff + 1);
-                const futureCutoff = (0, date_fns_1.addHours)(now, this.adapter.config.FlexGraphFutureCutOff - 1);
+                const pastCutoff = (0, dateUtils_js_1.subHours)(now, this.adapter.config.FlexGraphPastCutOff + 1);
+                const futureCutoff = (0, dateUtils_js_1.addHours)(now, this.adapter.config.FlexGraphFutureCutOff - 1);
                 mergedPrices = mergedPrices.filter(price => {
-                    const priceTime = (0, date_fns_1.parseISO)(price.startsAt ?? "");
-                    return (0, date_fns_1.isAfter)(priceTime, pastCutoff) && (0, date_fns_1.isBefore)(priceTime, futureCutoff);
+                    const priceTime = (0, dateUtils_js_1.parseIsoDate)(price.startsAt ?? "");
+                    return (0, dateUtils_js_1.isAfter)(priceTime, pastCutoff) && (0, dateUtils_js_1.isBefore)(priceTime, futureCutoff);
                 });
             }
             if (mergedPrices.length === 0) {
@@ -39,7 +39,7 @@ class TibberCharts extends projectUtils_js_1.ProjectUtils {
             }
             const lastItem = mergedPrices[mergedPrices.length - 1];
             const lastStartsAt = new Date(lastItem.startsAt ?? "");
-            const newStartsAt = (0, date_fns_1.addMinutes)(lastStartsAt, 15);
+            const newStartsAt = (0, dateUtils_js_1.addMinutes)(lastStartsAt, 15);
             const duplicatedItem = {
                 ...lastItem,
                 startsAt: newStartsAt.toISOString(),
@@ -92,10 +92,10 @@ class TibberCharts extends projectUtils_js_1.ProjectUtils {
                             for (let i = 1; i <= filteredData.length; i++) {
                                 const current = filteredData[i - 1];
                                 const next = filteredData[i];
-                                const isContinuous = next && (0, date_fns_1.differenceInMinutes)((0, date_fns_1.parseISO)(next.startsAt), (0, date_fns_1.parseISO)(current.startsAt)) === 15;
+                                const isContinuous = next && (0, dateUtils_js_1.differenceInMinutes)((0, dateUtils_js_1.parseIsoDate)(next.startsAt), (0, dateUtils_js_1.parseIsoDate)(current.startsAt)) === 15;
                                 if (!isContinuous || i === filteredData.length) {
-                                    const startTime = (0, date_fns_1.parseISO)(filteredData[startIndex].startsAt);
-                                    const endTime = (0, date_fns_1.addMinutes)((0, date_fns_1.parseISO)(current.startsAt), 15);
+                                    const startTime = (0, dateUtils_js_1.parseIsoDate)(filteredData[startIndex].startsAt);
+                                    const endTime = (0, dateUtils_js_1.addMinutes)((0, dateUtils_js_1.parseIsoDate)(current.startsAt), 15);
                                     switch (entry.chType) {
                                         case projectUtils_js_1.enCalcType.BestCost:
                                         case projectUtils_js_1.enCalcType.BestCostLTF:
@@ -120,10 +120,10 @@ class TibberCharts extends projectUtils_js_1.ProjectUtils {
                                 for (let j = 1; j <= filteredData2.length; j++) {
                                     const current = filteredData2[j - 1];
                                     const next = filteredData2[j];
-                                    const isContinuous = next && (0, date_fns_1.differenceInMinutes)((0, date_fns_1.parseISO)(next.startsAt), (0, date_fns_1.parseISO)(current.startsAt)) === 15;
+                                    const isContinuous = next && (0, dateUtils_js_1.differenceInMinutes)((0, dateUtils_js_1.parseIsoDate)(next.startsAt), (0, dateUtils_js_1.parseIsoDate)(current.startsAt)) === 15;
                                     if (!isContinuous || j === filteredData2.length) {
-                                        const startTime = (0, date_fns_1.parseISO)(filteredData2[startIndex2].startsAt);
-                                        const endTime = (0, date_fns_1.addMinutes)((0, date_fns_1.parseISO)(current.startsAt), 15);
+                                        const startTime = (0, dateUtils_js_1.parseIsoDate)(filteredData2[startIndex2].startsAt);
+                                        const endTime = (0, dateUtils_js_1.addMinutes)((0, dateUtils_js_1.parseIsoDate)(current.startsAt), 15);
                                         calcChannelsData += `[{name: "${entry.chGraphName2}", xAxis: ${startTime.getTime()}${markAreaItemStylePart2}}, {xAxis: ${endTime.getTime()}, yAxis: ${entry.markAreaY2}}],\n`;
                                         startIndex2 = j;
                                     }

@@ -1,5 +1,5 @@
 import type * as utils from "@iobroker/adapter-core";
-import { addHours, addMinutes, differenceInMinutes, isAfter, isBefore, parseISO, subHours } from "date-fns";
+import { addHours, addMinutes, differenceInMinutes, isAfter, isBefore, parseIsoDate, subHours } from "./dateUtils.js";
 import type { IPrice } from "tibber-api";
 import { enCalcType, ProjectUtils, type IHomeInfo } from "./projectUtils.js";
 
@@ -74,8 +74,8 @@ export class TibberCharts extends ProjectUtils {
 				const futureCutoff = addHours(now, this.adapter.config.FlexGraphFutureCutOff - 1);
 
 				mergedPrices = mergedPrices.filter(price => {
-					// WiPconst priceTime = parseISO(price.startsAt)
-					const priceTime = parseISO(price.startsAt ?? "");
+					// WiPconst priceTime = parseIsoDate(price.startsAt)
+					const priceTime = parseIsoDate(price.startsAt ?? "");
 					return isAfter(priceTime, pastCutoff) && isBefore(priceTime, futureCutoff);
 				});
 			}
@@ -159,11 +159,11 @@ export class TibberCharts extends ProjectUtils {
 								// test for connected time blocks?
 								const current = filteredData[i - 1];
 								const next = filteredData[i];
-								const isContinuous = next && differenceInMinutes(parseISO(next.startsAt), parseISO(current.startsAt)) === 15;
+								const isContinuous = next && differenceInMinutes(parseIsoDate(next.startsAt), parseIsoDate(current.startsAt)) === 15;
 								if (!isContinuous || i === filteredData.length) {
 									// end of block or last iteration
-									const startTime = parseISO(filteredData[startIndex].startsAt);
-									const endTime = addMinutes(parseISO(current.startsAt), 15);
+									const startTime = parseIsoDate(filteredData[startIndex].startsAt);
+									const endTime = addMinutes(parseIsoDate(current.startsAt), 15);
 									switch (entry.chType) {
 										case enCalcType.BestCost:
 										case enCalcType.BestCostLTF:
@@ -194,11 +194,11 @@ export class TibberCharts extends ProjectUtils {
 									// test for connected time blocks?
 									const current = filteredData2[j - 1];
 									const next = filteredData2[j];
-									const isContinuous = next && differenceInMinutes(parseISO(next.startsAt), parseISO(current.startsAt)) === 15;
+									const isContinuous = next && differenceInMinutes(parseIsoDate(next.startsAt), parseIsoDate(current.startsAt)) === 15;
 									if (!isContinuous || j === filteredData2.length) {
 										// end of block or last iteration
-										const startTime = parseISO(filteredData2[startIndex2].startsAt);
-										const endTime = addMinutes(parseISO(current.startsAt), 15);
+										const startTime = parseIsoDate(filteredData2[startIndex2].startsAt);
+										const endTime = addMinutes(parseIsoDate(current.startsAt), 15);
 										calcChannelsData += `[{name: "${entry.chGraphName2}", xAxis: ${startTime.getTime()}${markAreaItemStylePart2}}, {xAxis: ${endTime.getTime()}, yAxis: ${entry.markAreaY2}}],\n`;
 										startIndex2 = j;
 									}
