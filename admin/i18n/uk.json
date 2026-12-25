@@ -128,5 +128,14 @@
 	"TTIP_item_tibberBridgePassword": "Пароль для вашого локального Tibber Bridge, як зазначено на апаратному забезпеченні.",
 	"TTIP_item_tibberBridgeRawDataInterval": "Інтервал, у мілісекундах, для опитування вашого Bridge для даних Pulse.",
 	"TTIP_item_tibberBridgeUrl": "Ім'я вашого Bridge або його IP-адреса (за замовчуванням \"tibber-host\").",
-	"TTIP_item_tibberPulseLocalNodeId": "Ідентифікатор вузла, де ваш Pulse зареєстровано на Bridge."
+	"TTIP_item_tibberPulseLocalNodeId": "Ідентифікатор вузла, де ваш Pulse зареєстровано на Bridge.",
+	"LBL_weeklyForecastHeader": "Щотижневий прогноз цін на електроенергію (сайт Tibber)",
+	"LBL_UseWeeklyForecast": "Отримувати текст щотижневого прогнозу Tibber",
+	"LBL_WeeklyForecastMarket": "Ринок щотижневого прогнозу цін",
+	"TTIP_UseWeeklyForecast": "Читає редакційний щотижневий прогноз цін на електроенергію з публічного сайту Tibber (не є частиною офіційного API Tibber) і записує його в стани WeeklyForecast.*. Завантаження під час запуску та кожні 6 годин.",
+	"TTIP_WeeklyForecastMarket": "Мова/ринок сторінки прогнозу Tibber. Таку сторінку публікують Німеччина, Нідерланди, Норвегія та Швеція.",
+	"LBL_WeeklyForecastMarket_de": "Німеччина (німецька)",
+	"LBL_WeeklyForecastMarket_nl": "Нідерланди (нідерландська)",
+	"LBL_WeeklyForecastMarket_no": "Норвегія (норвезька)",
+	"LBL_WeeklyForecastMarket_se": "Швеція (шведська)"
 }

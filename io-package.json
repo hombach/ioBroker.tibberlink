@@ -263,6 +263,8 @@
     "TibberAuthCode": "",
     "TibberDataApiInterval": 5,
     "CalculatorResendOutputs": false,
+    "UseWeeklyForecast": false,
+    "WeeklyForecastMarket": "de",
     "HomesList": [
       {
         "feedActive": "false",

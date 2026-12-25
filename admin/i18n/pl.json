@@ -128,5 +128,14 @@
 	"TTIP_item_tibberBridgePassword": "Hasło do lokalnego mostu Tibber Bridge, podane na sprzęcie.",
 	"TTIP_item_tibberBridgeRawDataInterval": "Interwał w milisekundach odpytywania danych Bridge for Pulse.",
 	"TTIP_item_tibberBridgeUrl": "Nazwa Twojego mostu lub jego adres IP (domyślnie „tibber-host”).",
-	"TTIP_item_tibberPulseLocalNodeId": "Identyfikator węzła, w którym Twój Pulse jest zarejestrowany na moście."
+	"TTIP_item_tibberPulseLocalNodeId": "Identyfikator węzła, w którym Twój Pulse jest zarejestrowany na moście.",
+	"LBL_weeklyForecastHeader": "Tygodniowa prognoza cen energii (strona Tibber)",
+	"LBL_UseWeeklyForecast": "Pobieraj tekst tygodniowej prognozy Tibber",
+	"LBL_WeeklyForecastMarket": "Rynek tygodniowej prognozy cen",
+	"TTIP_UseWeeklyForecast": "Odczytuje redakcyjną tygodniową prognozę cen energii z publicznej strony Tibber (nie jest częścią oficjalnego API Tibber) i zapisuje ją w stanach WeeklyForecast.*. Pobieranie przy starcie i co 6 godzin.",
+	"TTIP_WeeklyForecastMarket": "Język/rynek strony prognozy Tibber. Niemcy, Holandia, Norwegia i Szwecja publikują taką stronę.",
+	"LBL_WeeklyForecastMarket_de": "Niemcy (niemiecki)",
+	"LBL_WeeklyForecastMarket_nl": "Holandia (niderlandzki)",
+	"LBL_WeeklyForecastMarket_no": "Norwegia (norweski)",
+	"LBL_WeeklyForecastMarket_se": "Szwecja (szwedzki)"
 }

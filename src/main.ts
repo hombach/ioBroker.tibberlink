@@ -26,6 +26,7 @@ import { TibberCharts } from "./lib/tibberCharts.js";
 import { TibberDataAPI } from "./lib/tibberDataAPI.js";
 import { migrateOfficialStateRoles, TibberLocal } from "./lib/tibberLocal.js";
 import { TibberPulse } from "./lib/tibberPulse.js";
+import { TibberWeeklyForecast } from "./lib/weeklyForecast.js";
 
 class Tibberlink extends utils.Adapter {
 	/**
@@ -68,6 +69,8 @@ class Tibberlink extends utils.Adapter {
 	private tibberCharts = new TibberCharts(this);
 	private tibberDataAPI = new TibberDataAPI(this);
 	private tibberLocal = new TibberLocal(this);
+	/** Optional weekly price forecast text from the Tibber website (UseWeeklyForecast). */
+	private tibberWeeklyForecast: TibberWeeklyForecast | undefined;
 	/**
 	 * Is called when databases are connected and adapter received configuration.
 	 */
@@ -102,6 +105,17 @@ class Tibberlink extends utils.Adapter {
 		// Tibber requires a User-Agent with platform and driver version (developer.tibber.com/docs/guides/calling-api);
 		// tibber-api appends its own "bisand/tibber-api/x.y.z". Built before the token check - the Data API works without the token.
 		this.userAgent = buildUserAgent(this.version, this.getControllerVersion(), await this.getInstallationId());
+
+		// Optional: Tibber's editorial weekly price forecast text from the website (independent of token and homes).
+		// Not awaited, so a slow or failing website can never delay the normal price polling.
+		if (this.config.UseWeeklyForecast === true) {
+			try {
+				this.tibberWeeklyForecast = new TibberWeeklyForecast(this, this.userAgent);
+				void this.tibberWeeklyForecast.start().catch((error: unknown) => this.log.warn(`Weekly price forecast failed: ${(error as Error).message}`));
+			} catch (error: unknown) {
+				this.log.warn(`Error in setup of weekly price forecast: ${(error as Error).message}`);
+			}
+		}
 
 		if (this.config.TibberAPIToken) {
 			// Need 2 configs - API and Feed (feed changed query url)
@@ -795,6 +809,7 @@ class Tibberlink extends utils.Adapter {
 			if (this.config.UseLocalPulseData) {
 				this.tibberLocal.clearIntervals();
 			}
+			this.tibberWeeklyForecast?.stop();
 			for (const tibberPulse of this.tibberPulseInstances) {
 				tibberPulse.closePulseStream();
 			}
