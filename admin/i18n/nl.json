@@ -128,5 +128,14 @@
 	"TTIP_item_tibberBridgePassword": "Het wachtwoord voor uw lokale Tibber Bridge, zoals aangegeven op de hardware.",
 	"TTIP_item_tibberBridgeRawDataInterval": "Het interval, in milliseconden, voor het opvragen van uw Bridge for Pulse-gegevens.",
 	"TTIP_item_tibberBridgeUrl": "Naam van uw Bridge of zijn IP-adres (standaard 'tibber-host').",
-	"TTIP_item_tibberPulseLocalNodeId": "Het knooppunt-ID waar uw Pulse op de Bridge is geregistreerd."
+	"TTIP_item_tibberPulseLocalNodeId": "Het knooppunt-ID waar uw Pulse op de Bridge is geregistreerd.",
+	"LBL_weeklyForecastHeader": "Wekelijkse stroomprijsprognose (Tibber-website)",
+	"LBL_UseWeeklyForecast": "Wekelijkse prognosetekst van Tibber ophalen",
+	"LBL_WeeklyForecastMarket": "Markt van de wekelijkse prijsprognose",
+	"TTIP_UseWeeklyForecast": "Leest de redactionele wekelijkse stroomprijsprognose van de openbare Tibber-website (geen onderdeel van de officiële Tibber-API) en schrijft deze naar de states WeeklyForecast.*. Opgehaald bij het opstarten en elke 6 uur.",
+	"TTIP_WeeklyForecastMarket": "Taal/markt van de Tibber-prognosepagina. Duitsland, Nederland, Noorwegen en Zweden publiceren zo'n pagina.",
+	"LBL_WeeklyForecastMarket_de": "Duitsland (Duits)",
+	"LBL_WeeklyForecastMarket_nl": "Nederland (Nederlands)",
+	"LBL_WeeklyForecastMarket_no": "Noorwegen (Noors)",
+	"LBL_WeeklyForecastMarket_se": "Zweden (Zweeds)"
 }

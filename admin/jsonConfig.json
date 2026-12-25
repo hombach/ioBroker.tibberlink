@@ -189,6 +189,47 @@
 					"xl": 2
 				},
 
+				"_weeklyForecastHeader": {
+					"type": "header",
+					"text": "LBL_weeklyForecastHeader",
+					"xs": 12,
+					"sm": 12,
+					"md": 12,
+					"lg": 12,
+					"xl": 12,
+					"size": 3
+				},
+				"UseWeeklyForecast": {
+					"type": "checkbox",
+					"label": "LBL_UseWeeklyForecast",
+					"tooltip": "TTIP_UseWeeklyForecast",
+					"default": false,
+					"xs": 12,
+					"sm": 12,
+					"md": 8,
+					"lg": 6,
+					"xl": 6,
+					"newLine": true
+				},
+				"WeeklyForecastMarket": {
+					"type": "select",
+					"label": "LBL_WeeklyForecastMarket",
+					"tooltip": "TTIP_WeeklyForecastMarket",
+					"disabled": "!data.UseWeeklyForecast",
+					"default": "de",
+					"options": [
+						{ "label": "LBL_WeeklyForecastMarket_de", "value": "de" },
+						{ "label": "LBL_WeeklyForecastMarket_nl", "value": "nl" },
+						{ "label": "LBL_WeeklyForecastMarket_no", "value": "no" },
+						{ "label": "LBL_WeeklyForecastMarket_se", "value": "se" }
+					],
+					"xs": 12,
+					"sm": 6,
+					"md": 4,
+					"lg": 3,
+					"xl": 3
+				},
+
 				"_feedDataDetailHeader": {
 					"type": "header",
 					"text": "LBL_feedDataDetailHeader",

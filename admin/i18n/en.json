@@ -128,5 +128,14 @@
 	"LBL_TibberAuthCode": "Authorization callback URL (paste once, then leave empty)",
 	"TTIP_TibberAuthCode": "Paste the full callback URL (http://localhost/?code=...) here. It will be consumed on the next adapter start and cleared automatically.",
 	"LBL_TibberDataApiInterval": "Poll interval (minutes)",
-	"TTIP_TibberDataApiInterval": "How often vehicle and charger data is fetched from the Tibber Data API (1-60 minutes)"
+	"TTIP_TibberDataApiInterval": "How often vehicle and charger data is fetched from the Tibber Data API (1-60 minutes)",
+	"LBL_weeklyForecastHeader": "Weekly price forecast (Tibber website)",
+	"LBL_UseWeeklyForecast": "Fetch Tibber's weekly price forecast text",
+	"LBL_WeeklyForecastMarket": "Market of the weekly price forecast",
+	"TTIP_UseWeeklyForecast": "Reads the editorial weekly electricity price forecast from the public Tibber website (not part of the official Tibber API) and writes it to the states WeeklyForecast.*. Fetched at startup and every 6 hours.",
+	"TTIP_WeeklyForecastMarket": "Language/market of the Tibber forecast page. Germany, the Netherlands, Norway and Sweden publish such a page.",
+	"LBL_WeeklyForecastMarket_de": "Germany (German)",
+	"LBL_WeeklyForecastMarket_nl": "Netherlands (Dutch)",
+	"LBL_WeeklyForecastMarket_no": "Norway (Norwegian)",
+	"LBL_WeeklyForecastMarket_se": "Sweden (Swedish)"
 }

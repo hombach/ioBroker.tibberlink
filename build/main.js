@@ -46,6 +46,7 @@ const tibberCharts_js_1 = require("./lib/tibberCharts.js");
 const tibberDataAPI_js_1 = require("./lib/tibberDataAPI.js");
 const tibberLocal_js_1 = require("./lib/tibberLocal.js");
 const tibberPulse_js_1 = require("./lib/tibberPulse.js");
+const weeklyForecast_js_1 = require("./lib/weeklyForecast.js");
 class Tibberlink extends utils.Adapter {
     constructor(options = {}) {
         super({
@@ -74,6 +75,7 @@ class Tibberlink extends utils.Adapter {
     tibberCharts = new tibberCharts_js_1.TibberCharts(this);
     tibberDataAPI = new tibberDataAPI_js_1.TibberDataAPI(this);
     tibberLocal = new tibberLocal_js_1.TibberLocal(this);
+    tibberWeeklyForecast;
     async onReady() {
         try {
             await (0, tibberLocal_js_1.migrateOfficialStateRoles)(this);
@@ -97,6 +99,15 @@ class Tibberlink extends utils.Adapter {
             }
         }
         this.userAgent = (0, projectUtils_js_1.buildUserAgent)(this.version, this.getControllerVersion(), await this.getInstallationId());
+        if (this.config.UseWeeklyForecast === true) {
+            try {
+                this.tibberWeeklyForecast = new weeklyForecast_js_1.TibberWeeklyForecast(this, this.userAgent);
+                void this.tibberWeeklyForecast.start().catch((error) => this.log.warn(`Weekly price forecast failed: ${error.message}`));
+            }
+            catch (error) {
+                this.log.warn(`Error in setup of weekly price forecast: ${error.message}`);
+            }
+        }
         if (this.config.TibberAPIToken) {
             const tibberConfigAPI = {
                 active: true,
@@ -630,6 +641,7 @@ class Tibberlink extends utils.Adapter {
             if (this.config.UseLocalPulseData) {
                 this.tibberLocal.clearIntervals();
             }
+            this.tibberWeeklyForecast?.stop();
             for (const tibberPulse of this.tibberPulseInstances) {
                 tibberPulse.closePulseStream();
             }

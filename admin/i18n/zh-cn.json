@@ -128,5 +128,14 @@
 	"TTIP_item_tibberBridgePassword": "硬件上提供的本地 Tibber Bridge 的密码。",
 	"TTIP_item_tibberBridgeRawDataInterval": "轮询 Bridge 获取脉冲数据的时间间隔（以毫秒为单位）。",
 	"TTIP_item_tibberBridgeUrl": "您的网桥名称或其 IP 地址（默认为“tibber-host”）。",
-	"TTIP_item_tibberPulseLocalNodeId": "您的 Pulse 在网桥上注册的节点 ID。"
+	"TTIP_item_tibberPulseLocalNodeId": "您的 Pulse 在网桥上注册的节点 ID。",
+	"LBL_weeklyForecastHeader": "每周电价预测（Tibber 网站）",
+	"LBL_UseWeeklyForecast": "获取 Tibber 每周电价预测文本",
+	"LBL_WeeklyForecastMarket": "每周价格预测的市场",
+	"TTIP_UseWeeklyForecast": "从公开的 Tibber 网站读取编辑撰写的每周电价预测（不属于官方 Tibber API），并写入状态 WeeklyForecast.*。启动时获取一次，之后每 6 小时获取一次。",
+	"TTIP_WeeklyForecastMarket": "Tibber 预测页面的语言/市场。德国、荷兰、挪威和瑞典发布此类页面。",
+	"LBL_WeeklyForecastMarket_de": "德国（德语）",
+	"LBL_WeeklyForecastMarket_nl": "荷兰（荷兰语）",
+	"LBL_WeeklyForecastMarket_no": "挪威（挪威语）",
+	"LBL_WeeklyForecastMarket_se": "瑞典（瑞典语）"
 }

@@ -50,6 +50,10 @@ declare global {
 			/** Resend calculator outputs on every run, even if the confirmed value did not change (keep-alive). */
 			CalculatorResendOutputs: boolean;
 			UseLocalPulseData: boolean;
+			/** Fetch Tibber's editorial weekly price forecast text from the Tibber website (optional, scraping). */
+			UseWeeklyForecast: boolean;
+			/** Market/language of the weekly price forecast page: de, nl, no or se. */
+			WeeklyForecastMarket: string;
 			CalculatorList: [
 				{
 					chHomeID: string;

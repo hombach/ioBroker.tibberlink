@@ -78,6 +78,7 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 ### **WORK IN PROGRESS**
 
 - (HombachC) run adapter tests on Ubuntu and Windows only (removed macOS from the GitHub Actions test matrix)
+- (HombachC) optional: fetch Tibber's editorial weekly price forecast text from the Tibber website (DE, NL, NO, SE) into the states `WeeklyForecast.*` (disabled by default)
 
 ### 7.5.3 (2026-12-21)
 

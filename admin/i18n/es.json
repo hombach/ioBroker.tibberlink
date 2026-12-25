@@ -128,5 +128,14 @@
 	"TTIP_item_tibberBridgePassword": "La contraseña de su Tibber Bridge local, tal como se proporciona en el hardware.",
 	"TTIP_item_tibberBridgeRawDataInterval": "El intervalo, en milisegundos, para sondear los datos de Bridge for Pulse.",
 	"TTIP_item_tibberBridgeUrl": "Nombre de su Bridge o su dirección IP (el valor predeterminado es 'tibber-host').",
-	"TTIP_item_tibberPulseLocalNodeId": "El ID del nodo donde está registrado su Pulse en el Bridge."
+	"TTIP_item_tibberPulseLocalNodeId": "El ID del nodo donde está registrado su Pulse en el Bridge.",
+	"LBL_weeklyForecastHeader": "Pronóstico semanal del precio de la electricidad (sitio web de Tibber)",
+	"LBL_UseWeeklyForecast": "Obtener el texto del pronóstico semanal de Tibber",
+	"LBL_WeeklyForecastMarket": "Mercado del pronóstico semanal",
+	"TTIP_UseWeeklyForecast": "Lee el pronóstico semanal editorial del precio de la electricidad del sitio web público de Tibber (no forma parte de la API oficial de Tibber) y lo escribe en los estados WeeklyForecast.*. Se obtiene al iniciar y cada 6 horas.",
+	"TTIP_WeeklyForecastMarket": "Idioma/mercado de la página de pronóstico de Tibber. Alemania, Países Bajos, Noruega y Suecia publican una página de este tipo.",
+	"LBL_WeeklyForecastMarket_de": "Alemania (alemán)",
+	"LBL_WeeklyForecastMarket_nl": "Países Bajos (neerlandés)",
+	"LBL_WeeklyForecastMarket_no": "Noruega (noruego)",
+	"LBL_WeeklyForecastMarket_se": "Suecia (sueco)"
 }
