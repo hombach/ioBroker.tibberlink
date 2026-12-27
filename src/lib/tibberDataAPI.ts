@@ -483,7 +483,7 @@ export class TibberDataAPI extends ProjectUtils {
 		await this.checkAndSetDevice("Vehicles");
 		await this.checkAndSetChannel(basePath, displayName);
 		void this.checkAndSetValue(`${basePath}.HomeId`, homeId, "Associated home ID");
-		void this.checkAndSetValue(`${basePath}.LastUpdated`, new Date().toISOString(), "Timestamp of last data update");
+		void this.checkAndSetValue(`${basePath}.LastUpdated`, new Date().toISOString(), "Timestamp of last data update", "date");
 		if (device.status?.lastSeen) {
 			void this.checkAndSetValue(`${basePath}.LastSeen`, device.status.lastSeen, "Timestamp the device was last seen by Tibber", "date");
 		}
@@ -539,7 +539,7 @@ export class TibberDataAPI extends ProjectUtils {
 		await this.checkAndSetDevice("Chargers");
 		await this.checkAndSetChannel(basePath, displayName);
 		void this.checkAndSetValue(`${basePath}.HomeId`, homeId, "Associated home ID");
-		void this.checkAndSetValue(`${basePath}.LastUpdated`, new Date().toISOString(), "Timestamp of last data update");
+		void this.checkAndSetValue(`${basePath}.LastUpdated`, new Date().toISOString(), "Timestamp of last data update", "date");
 		if (device.status?.lastSeen) {
 			void this.checkAndSetValue(`${basePath}.LastSeen`, device.status.lastSeen, "Timestamp the device was last seen by Tibber", "date");
 		}

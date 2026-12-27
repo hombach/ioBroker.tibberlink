@@ -93,7 +93,7 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
             if (channelConfig.chActive === undefined) {
                 channelConfig.chActive = false;
             }
-            await this.checkAndSetValueBoolean(`Homes.${homeId}.Calculations.${channel}.Active`, channelConfig.chActive, `Whether the calculation channel is active`, `switch.enable`, true, true);
+            await this.checkAndSetValueBoolean(`Homes.${homeId}.Calculations.${channel}.Active`, channelConfig.chActive, `Whether the calculation channel is active`, `indicator`, true, true);
             const rawActive = await this.getStateValue(`Homes.${homeId}.Calculations.${channel}.Active`);
             const valueActive = (0, projectUtils_js_1.toBoolean)(rawActive);
             if (valueActive !== undefined) {
@@ -334,7 +334,7 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
         }
         else {
             try {
-                await this.checkAndSetValueBoolean(`Homes.${homeId}.Calculations.${channel}.Output`, false, `standard output if no special one selected in config`, `switch.enable`, false, true);
+                await this.checkAndSetValueBoolean(`Homes.${homeId}.Calculations.${channel}.Output`, false, `standard output if no special one selected in config`, `indicator`, false, true);
             }
             catch (error) {
                 this.adapter.log.warn(this.generateErrorMessage(error, `setup of state Output for calculator for Home ${homeId}, Channel ${channel}`));
@@ -348,7 +348,7 @@ class TibberCalculator extends projectUtils_js_1.ProjectUtils {
         }
         else {
             try {
-                await this.checkAndSetValueBoolean(`Homes.${homeId}.Calculations.${channel}.Output2`, false, `standard output2 if no special one selected in config`, `switch.enable`, false, true);
+                await this.checkAndSetValueBoolean(`Homes.${homeId}.Calculations.${channel}.Output2`, false, `standard output2 if no special one selected in config`, `indicator`, false, true);
             }
             catch (error) {
                 this.adapter.log.warn(this.generateErrorMessage(error, `setup of state Output2 for calculator for Home ${homeId}, Channel ${channel}`));

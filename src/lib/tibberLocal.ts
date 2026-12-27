@@ -200,9 +200,39 @@ export function toRelativeStateId(stateId: string, namespace?: string): string {
 	if (namespace && (stateId === namespace || stateId.startsWith(`${namespace}.`))) {
 		return stateId.slice(namespace.length).replace(/^\./, "");
 	}
-	const match = stateId.match(/(?:^|\.)(LocalPulse\.\d+\..+|Homes\..+)$/);
+	const match = stateId.match(/(?:^|\.)(LocalPulse\.\d+\..+|Homes\..+|(?:Vehicles|Chargers)\..+)$/);
 	return match ? match[1] : stateId;
 }
+
+/**
+ * Official ioBroker roles for the live feed states Homes.<homeId>.LiveMeasurement.*.
+ * Fields without an entry (currency, accumulatedCost, accumulatedReward, powerFactor, reactive power,
+ * signalStrength) keep their generic role: they are a currency code, amounts of money, a dimensionless
+ * factor, reactive power in kvar or a signal strength whose unit depends on the device (dB / percent).
+ */
+export const LIVE_MEASUREMENT_STATE_ROLES: Readonly<Record<string, string>> = {
+	timestamp: "date",
+	power: "value.power",
+	minPower: "value.power",
+	averagePower: "value.power",
+	maxPower: "value.power",
+	powerConsumption: "value.power",
+	powerProduction: "value.power",
+	minPowerProduction: "value.power",
+	maxPowerProduction: "value.power",
+	lastMeterConsumption: "value.energy.consumed",
+	accumulatedConsumption: "value.energy.consumed",
+	accumulatedConsumptionLastHour: "value.energy.consumed",
+	lastMeterProduction: "value.energy.produced",
+	accumulatedProduction: "value.energy.produced",
+	accumulatedProductionLastHour: "value.energy.produced",
+	voltagePhase1: "value.voltage",
+	voltagePhase2: "value.voltage",
+	voltagePhase3: "value.voltage",
+	currentL1: "value.current",
+	currentL2: "value.current",
+	currentL3: "value.current",
+};
 
 /**
  * Returns the official ioBroker role that this adapter should use for a state, or undefined
@@ -219,6 +249,26 @@ export function getOfficialStateRole(stateId: string, commonType?: string, names
 	}
 	if (/^Homes\.[^.]+\.Calculations\.\d+\.Block(Start|End)FullHour$/.test(id)) {
 		return "text";
+	}
+	// Read-only calculator outputs (write: false) are indicators, not switches.
+	if (/^Homes\.[^.]+\.Calculations\.\d+\.Output2?$/.test(id)) {
+		return "indicator";
+	}
+	// Price lists are stored as JSON strings.
+	if (/^Homes\.[^.]+\.Prices(Yesterday|Today|Tomorrow)\.(json|jsonBYpriceASC)$/.test(id)) {
+		return "json";
+	}
+	// startsAt holds the ISO-8601 start time of a price (placeholders "---" / "Not known now" when unknown).
+	if (/^Homes\.[^.]+\.(Prices(Yesterday|Today|Tomorrow|History)(\.(\d+|average|maximum|minimum))?|CurrentPrice)\.startsAt$/.test(id)) {
+		return "date";
+	}
+	// LastUpdated of Data API vehicles / chargers is written with toISOString().
+	if (/^(Vehicles|Chargers)\.[^.]+\.LastUpdated$/.test(id)) {
+		return "date";
+	}
+	const live = id.match(/^Homes\.[^.]+\.LiveMeasurement\.([^.]+)$/);
+	if (live) {
+		return LIVE_MEASUREMENT_STATE_ROLES[live[1]];
 	}
 	const pulseMeasure = id.match(/^LocalPulse\.\d+\.([^.]+)$/);
 	if (pulseMeasure) {

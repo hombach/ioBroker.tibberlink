@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.TibberLocal = exports.OBIS_STATE_ROLES = exports.BRIDGE_STATUS_INTERVAL_MS = exports.BRIDGE_REQUEST_TIMEOUT_MS = void 0;
+exports.TibberLocal = exports.LIVE_MEASUREMENT_STATE_ROLES = exports.OBIS_STATE_ROLES = exports.BRIDGE_STATUS_INTERVAL_MS = exports.BRIDGE_REQUEST_TIMEOUT_MS = void 0;
 exports.findConfiguredNode = findConfiguredNode;
 exports.bridgeEndpointPath = bridgeEndpointPath;
 exports.selectStalePulseInfoIds = selectStalePulseInfoIds;
@@ -106,9 +106,32 @@ function toRelativeStateId(stateId, namespace) {
     if (namespace && (stateId === namespace || stateId.startsWith(`${namespace}.`))) {
         return stateId.slice(namespace.length).replace(/^\./, "");
     }
-    const match = stateId.match(/(?:^|\.)(LocalPulse\.\d+\..+|Homes\..+)$/);
+    const match = stateId.match(/(?:^|\.)(LocalPulse\.\d+\..+|Homes\..+|(?:Vehicles|Chargers)\..+)$/);
     return match ? match[1] : stateId;
 }
+exports.LIVE_MEASUREMENT_STATE_ROLES = {
+    timestamp: "date",
+    power: "value.power",
+    minPower: "value.power",
+    averagePower: "value.power",
+    maxPower: "value.power",
+    powerConsumption: "value.power",
+    powerProduction: "value.power",
+    minPowerProduction: "value.power",
+    maxPowerProduction: "value.power",
+    lastMeterConsumption: "value.energy.consumed",
+    accumulatedConsumption: "value.energy.consumed",
+    accumulatedConsumptionLastHour: "value.energy.consumed",
+    lastMeterProduction: "value.energy.produced",
+    accumulatedProduction: "value.energy.produced",
+    accumulatedProductionLastHour: "value.energy.produced",
+    voltagePhase1: "value.voltage",
+    voltagePhase2: "value.voltage",
+    voltagePhase3: "value.voltage",
+    currentL1: "value.current",
+    currentL2: "value.current",
+    currentL3: "value.current",
+};
 function getOfficialStateRole(stateId, commonType, namespace) {
     const id = toRelativeStateId(stateId, namespace);
     if (/^Homes\.[^.]+\.Prices(Today|Tomorrow|History)\.lastUpdate$/.test(id)) {
@@ -116,6 +139,22 @@ function getOfficialStateRole(stateId, commonType, namespace) {
     }
     if (/^Homes\.[^.]+\.Calculations\.\d+\.Block(Start|End)FullHour$/.test(id)) {
         return "text";
+    }
+    if (/^Homes\.[^.]+\.Calculations\.\d+\.Output2?$/.test(id)) {
+        return "indicator";
+    }
+    if (/^Homes\.[^.]+\.Prices(Yesterday|Today|Tomorrow)\.(json|jsonBYpriceASC)$/.test(id)) {
+        return "json";
+    }
+    if (/^Homes\.[^.]+\.(Prices(Yesterday|Today|Tomorrow|History)(\.(\d+|average|maximum|minimum))?|CurrentPrice)\.startsAt$/.test(id)) {
+        return "date";
+    }
+    if (/^(Vehicles|Chargers)\.[^.]+\.LastUpdated$/.test(id)) {
+        return "date";
+    }
+    const live = id.match(/^Homes\.[^.]+\.LiveMeasurement\.([^.]+)$/);
+    if (live) {
+        return exports.LIVE_MEASUREMENT_STATE_ROLES[live[1]];
     }
     const pulseMeasure = id.match(/^LocalPulse\.\d+\.([^.]+)$/);
     if (pulseMeasure) {
