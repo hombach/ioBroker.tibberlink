@@ -311,13 +311,14 @@ export class TibberPulse extends ProjectUtils {
 		if (this.tibberConfig.homeId !== undefined) {
 			const basePath = `Homes.${this.tibberConfig.homeId}.${objectDestination}`;
 
-			void this.checkAndSetValue(`${basePath}.timestamp`, liveMeasurement.timestamp, `Timestamp when usage occurred`);
-			void this.checkAndSetValueNumber(`${basePath}.power`, power, `Powerlevel measured at the moment +/-`, "W");
+			void this.checkAndSetValue(`${basePath}.timestamp`, liveMeasurement.timestamp, `Timestamp when usage occurred`, `date`);
+			void this.checkAndSetValueNumber(`${basePath}.power`, power, `Powerlevel measured at the moment +/-`, "W", "value.power");
 			void this.checkAndSetValueNumber(
 				`${basePath}.lastMeterConsumption`,
 				Math.round(1000 * liveMeasurement.lastMeterConsumption) / 1000,
 				`Latest consumption meter state`,
 				"kWh",
+				"value.energy.consumed",
 			);
 			if (this.adapter.config.FeedConfigAccumulatedConsumption) {
 				void this.checkAndSetValueNumber(
@@ -325,6 +326,7 @@ export class TibberPulse extends ProjectUtils {
 					Math.round(1000 * liveMeasurement.accumulatedConsumption) / 1000,
 					`Energy consumed since midnight`,
 					"kWh",
+					"value.energy.consumed",
 				);
 			}
 			if (this.adapter.config.FeedConfigAccumulatedProduction) {
@@ -333,6 +335,7 @@ export class TibberPulse extends ProjectUtils {
 					Math.round(1000 * liveMeasurement.accumulatedProduction) / 1000,
 					`Energy feed into grid since midnight`,
 					"kWh",
+					"value.energy.produced",
 				);
 			}
 			if (this.adapter.config.FeedConfigAccumulatedConsumptionLastHour) {
@@ -341,6 +344,7 @@ export class TibberPulse extends ProjectUtils {
 					Math.round(1000 * liveMeasurement.accumulatedConsumptionLastHour) / 1000,
 					`Energy consumed since since last hour shift`,
 					"kWh",
+					"value.energy.consumed",
 				);
 			}
 			if (this.adapter.config.FeedConfigAccumulatedProductionLastHour) {
@@ -349,6 +353,7 @@ export class TibberPulse extends ProjectUtils {
 					Math.round(1000 * liveMeasurement.accumulatedProductionLastHour) / 1000,
 					`Energy produced since last hour shift`,
 					"kWh",
+					"value.energy.produced",
 				);
 			}
 			if (this.adapter.config.FeedConfigAccumulatedCost) {
@@ -366,18 +371,43 @@ export class TibberPulse extends ProjectUtils {
 				);
 			}
 			void this.checkAndSetValue(`${basePath}.currency`, liveMeasurement.currency, "Currency of displayed cost; requires active Tibber power deal");
-			void this.checkAndSetValueNumber(`${basePath}.minPower`, liveMeasurement.minPower, "Min consumption since midnight", "W");
-			void this.checkAndSetValueNumber(`${basePath}.averagePower`, liveMeasurement.averagePower, "Average consumption since midnight", "W");
-			void this.checkAndSetValueNumber(`${basePath}.maxPower`, liveMeasurement.maxPower, "Peak consumption since midnight", "W");
-			void this.checkAndSetValueNumber(`${basePath}.powerConsumption`, liveMeasurement.power, "Net consumption (A+) at the moment", "W");
-			void this.checkAndSetValueNumber(`${basePath}.powerProduction`, liveMeasurement.powerProduction, "Net grid feed-in (A-) at the moment", "W");
-			void this.checkAndSetValueNumber(`${basePath}.minPowerProduction`, liveMeasurement.minPowerProduction, "Min net grid feed-in since midnight", "W");
-			void this.checkAndSetValueNumber(`${basePath}.maxPowerProduction`, liveMeasurement.maxPowerProduction, "Max net grid feed-in since midnight", "W");
+			void this.checkAndSetValueNumber(`${basePath}.minPower`, liveMeasurement.minPower, "Min consumption since midnight", "W", "value.power");
+			void this.checkAndSetValueNumber(
+				`${basePath}.averagePower`,
+				liveMeasurement.averagePower,
+				"Average consumption since midnight",
+				"W",
+				"value.power",
+			);
+			void this.checkAndSetValueNumber(`${basePath}.maxPower`, liveMeasurement.maxPower, "Peak consumption since midnight", "W", "value.power");
+			void this.checkAndSetValueNumber(`${basePath}.powerConsumption`, liveMeasurement.power, "Net consumption (A+) at the moment", "W", "value.power");
+			void this.checkAndSetValueNumber(
+				`${basePath}.powerProduction`,
+				liveMeasurement.powerProduction,
+				"Net grid feed-in (A-) at the moment",
+				"W",
+				"value.power",
+			);
+			void this.checkAndSetValueNumber(
+				`${basePath}.minPowerProduction`,
+				liveMeasurement.minPowerProduction,
+				"Min net grid feed-in since midnight",
+				"W",
+				"value.power",
+			);
+			void this.checkAndSetValueNumber(
+				`${basePath}.maxPowerProduction`,
+				liveMeasurement.maxPowerProduction,
+				"Max net grid feed-in since midnight",
+				"W",
+				"value.power",
+			);
 			void this.checkAndSetValueNumber(
 				`${basePath}.lastMeterProduction`,
 				Math.round(1000 * liveMeasurement.lastMeterProduction) / 1000,
 				`Latest grid feed-in meter state`,
 				"kWh",
+				"value.energy.produced",
 			);
 			void this.checkAndSetValueNumber(`${basePath}.powerFactor`, liveMeasurement.powerFactor, "Power factor (active power / apparent power)");
 			if (this.adapter.config.FeedConfigPowerReactive) {
@@ -406,36 +436,42 @@ export class TibberPulse extends ProjectUtils {
 				liveMeasurement.voltagePhase1,
 				`Voltage on phase 1; on some meters this value is not part of every data frame therefore the value is null at some timestamps`,
 				"V",
+				"value.voltage",
 			);
 			void this.checkAndSetValueNumber(
 				`${basePath}.voltagePhase2`,
 				liveMeasurement.voltagePhase2,
 				`Voltage on phase 2; on some meters this value is not part of every data frame therefore the value is null at some timestamps`,
 				"V",
+				"value.voltage",
 			);
 			void this.checkAndSetValueNumber(
 				`${basePath}.voltagePhase3`,
 				liveMeasurement.voltagePhase3,
 				`Voltage on phase 3; on some meters this value is not part of every data frame therefore the value is null at some timestamps`,
 				"V",
+				"value.voltage",
 			);
 			void this.checkAndSetValueNumber(
 				`${basePath}.currentL1`,
 				liveMeasurement.currentL1,
 				`Current on L1; on some meters this value is not part of every data frame therefore the value is null at some timestamps`,
 				"A",
+				"value.current",
 			);
 			void this.checkAndSetValueNumber(
 				`${basePath}.currentL2`,
 				liveMeasurement.currentL2,
 				`Current on L2; on some meters this value is not part of every data frame therefore the value is null at some timestamps`,
 				"A",
+				"value.current",
 			);
 			void this.checkAndSetValueNumber(
 				`${basePath}.currentL3`,
 				liveMeasurement.currentL3,
 				`Current on L3; on some meters this value is not part of every data frame therefore the value is null at some timestamps`,
 				"A",
+				"value.current",
 			);
 		}
 	}

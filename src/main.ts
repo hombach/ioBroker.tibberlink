@@ -25,6 +25,7 @@ import { TibberCalculator } from "./lib/tibberCalculator.js";
 import { TibberCharts } from "./lib/tibberCharts.js";
 import { TibberDataAPI } from "./lib/tibberDataAPI.js";
 import { migrateOfficialStateRoles, TibberLocal } from "./lib/tibberLocal.js";
+import { installParentObjectHooks, repairMissingParentObjects } from "./lib/parentObjects.js";
 import { TibberPulse } from "./lib/tibberPulse.js";
 
 class Tibberlink extends utils.Adapter {
@@ -72,6 +73,15 @@ class Tibberlink extends utils.Adapter {
 	 * Is called when databases are connected and adapter received configuration.
 	 */
 	private async onReady(): Promise<void> {
+		// Create missing parent folders/devices/channels above newly created objects (Admin health check "missingParents").
+		installParentObjectHooks(this);
+		// Repair objects stored by earlier versions once on start, even if they are not updated again soon.
+		try {
+			await repairMissingParentObjects(this);
+		} catch (error: unknown) {
+			this.log.warn(`Error while creating missing parent objects: ${error as Error}`);
+		}
+
 		// Update official roles of existing states once on start (#984). Idempotent; skips matching roles.
 		try {
 			await migrateOfficialStateRoles(this);

@@ -45,6 +45,7 @@ const tibberCalculator_js_1 = require("./lib/tibberCalculator.js");
 const tibberCharts_js_1 = require("./lib/tibberCharts.js");
 const tibberDataAPI_js_1 = require("./lib/tibberDataAPI.js");
 const tibberLocal_js_1 = require("./lib/tibberLocal.js");
+const parentObjects_js_1 = require("./lib/parentObjects.js");
 const tibberPulse_js_1 = require("./lib/tibberPulse.js");
 class Tibberlink extends utils.Adapter {
     constructor(options = {}) {
@@ -75,6 +76,13 @@ class Tibberlink extends utils.Adapter {
     tibberDataAPI = new tibberDataAPI_js_1.TibberDataAPI(this);
     tibberLocal = new tibberLocal_js_1.TibberLocal(this);
     async onReady() {
+        (0, parentObjects_js_1.installParentObjectHooks)(this);
+        try {
+            await (0, parentObjects_js_1.repairMissingParentObjects)(this);
+        }
+        catch (error) {
+            this.log.warn(`Error while creating missing parent objects: ${error}`);
+        }
         try {
             await (0, tibberLocal_js_1.migrateOfficialStateRoles)(this);
         }

@@ -239,14 +239,14 @@ export class TibberAPICaller extends ProjectUtils {
 			this.adapter.log.info(`Performing daily price rollover for home ${homeId}`);
 
 			// yesterday = old today
-			await this.checkAndSetValue(`Homes.${homeId}.PricesYesterday.json`, JSON.stringify(currentPricesToday), `The prices yesterday as json`);
+			await this.checkAndSetValue(`Homes.${homeId}.PricesYesterday.json`, JSON.stringify(currentPricesToday), `The prices yesterday as json`, `json`);
 
 			// new today = old tomorrow (if available, otherwise keep current)
 			const newPricesToday = currentPricesTomorrow.length > 0 ? currentPricesTomorrow : []; // fallback empty
-			await this.checkAndSetValue(`Homes.${homeId}.PricesToday.json`, JSON.stringify(newPricesToday), `The prices today as json`);
+			await this.checkAndSetValue(`Homes.${homeId}.PricesToday.json`, JSON.stringify(newPricesToday), `The prices today as json`, `json`);
 
 			// empty PricesTomorrow (will be filled later if available)
-			await this.checkAndSetValue(`Homes.${homeId}.PricesTomorrow.json`, JSON.stringify([]), `The prices tomorrow as json`);
+			await this.checkAndSetValue(`Homes.${homeId}.PricesTomorrow.json`, JSON.stringify([]), `The prices tomorrow as json`, `json`);
 
 			// recalculate sorted variants and statistics (for yesterday and today)
 			if (Array.isArray(currentPricesToday) && currentPricesToday.length > 0) {
@@ -254,6 +254,7 @@ export class TibberAPICaller extends ProjectUtils {
 					`Homes.${homeId}.PricesYesterday.jsonBYpriceASC`,
 					JSON.stringify([...currentPricesToday].sort((a, b) => (a.total ?? 0) - (b.total ?? 0))),
 					`prices yesterday sorted by cost ascending as json`,
+					`json`,
 				);
 				this.fetchPriceAverage(homeId, `PricesYesterday.average`, currentPricesToday);
 				this.fetchPriceMaximum(homeId, `PricesYesterday.maximum`, currentPricesToday);
@@ -264,6 +265,7 @@ export class TibberAPICaller extends ProjectUtils {
 					`Homes.${homeId}.PricesToday.jsonBYpriceASC`,
 					JSON.stringify([...newPricesToday].sort((a, b) => (a.total ?? 0) - (b.total ?? 0))),
 					`prices today sorted by cost ascending as json`,
+					`json`,
 				);
 				this.fetchPriceAverage(homeId, `PricesToday.average`, newPricesToday);
 				await this.fetchPriceRemainingAverage(homeId, `PricesToday.averageRemaining`, newPricesToday);
@@ -286,6 +288,7 @@ export class TibberAPICaller extends ProjectUtils {
 				`Homes.${homeId}.PricesTomorrow.jsonBYpriceASC`,
 				JSON.stringify([]),
 				`prices tomorrow sorted by cost ascending as json`,
+				`json`,
 			);
 
 			this.adapter.log.debug(`[tibberAPICaller]: daily price rollover completed for home ${homeId}`);
@@ -346,7 +349,7 @@ export class TibberAPICaller extends ProjectUtils {
 				if (isDebugLogEnabled(this.adapter.log)) {
 					this.adapter.log.debug(`[tibberAPICaller]: Got prices today from tibber api: ${JSON.stringify(pricesToday)} Force: ${forceUpdate}`);
 				}
-				void this.checkAndSetValue(`Homes.${homeId}.PricesToday.json`, JSON.stringify(pricesToday), `The prices today as json`);
+				void this.checkAndSetValue(`Homes.${homeId}.PricesToday.json`, JSON.stringify(pricesToday), `The prices today as json`, `json`);
 				this.fetchPriceAverage(homeId, `PricesToday.average`, pricesToday);
 				await this.fetchPriceRemainingAverage(homeId, `PricesToday.averageRemaining`, pricesToday);
 				this.fetchPriceMaximum(homeId, `PricesToday.maximum`, pricesToday);
@@ -361,6 +364,7 @@ export class TibberAPICaller extends ProjectUtils {
 					`Homes.${homeId}.PricesToday.jsonBYpriceASC`,
 					JSON.stringify([...pricesToday].sort((a, b) => (a.total ?? 0) - (b.total ?? 0))), // copy - the date check below uses pricesToday[2]
 					`prices sorted by cost ascending as json`,
+					`json`,
 				);
 				// verify if data is for this day
 				if (pricesToday[2]?.startsAt) {
@@ -438,7 +442,7 @@ export class TibberAPICaller extends ProjectUtils {
 					this.adapter.log.debug(`[tibberAPICaller]: Prices tomorrow still not available, states are already empty`);
 					return false;
 				}
-				void this.checkAndSetValue(`Homes.${homeId}.PricesTomorrow.json`, JSON.stringify(pricesTomorrow), `The prices tomorrow as json`); // write also it might be empty
+				void this.checkAndSetValue(`Homes.${homeId}.PricesTomorrow.json`, JSON.stringify(pricesTomorrow), `The prices tomorrow as json`, `json`); // write also it might be empty
 				if (pricesTomorrow.length === 0) {
 					// pricing not known, before about 13:00 - delete all the states
 					this.adapter.log.debug(`[tibberAPICaller]: Emptying prices tomorrow and average cause existing ones are obsolete...`);
@@ -450,6 +454,7 @@ export class TibberAPICaller extends ProjectUtils {
 						`Homes.${homeId}.PricesTomorrow.jsonBYpriceASC`,
 						JSON.stringify(pricesTomorrow),
 						`prices tomorrow sorted by cost ascending as json`,
+						`json`,
 					);
 					return false;
 				} else if (Array.isArray(pricesTomorrow)) {
@@ -468,6 +473,7 @@ export class TibberAPICaller extends ProjectUtils {
 						`Homes.${homeId}.PricesTomorrow.jsonBYpriceASC`,
 						JSON.stringify([...pricesTomorrow].sort((a, b) => (a.total ?? 0) - (b.total ?? 0))), // copy - the date check below uses pricesTomorrow[2]
 						`prices sorted by cost ascending as json`,
+						`json`,
 					);
 					exDate = new Date(pricesTomorrow[2].startsAt ?? ``);
 					if (exDate && exDate >= morgen) {
@@ -660,9 +666,19 @@ export class TibberAPICaller extends ProjectUtils {
 			const minEntry = prices.reduce((min, cur) => ((cur.total ?? 0) < (min.total ?? 0) ? cur : min));
 			const maxEntry = prices.reduce((max, cur) => ((cur.total ?? 0) > (max.total ?? 0) ? cur : max));
 			await this.checkAndSetValueNumber(`${basePath}.minimum.total`, round(minEntry.total ?? 0), `Lowest total price of the price history`);
-			await this.checkAndSetValue(`${basePath}.minimum.startsAt`, minEntry.startsAt ?? `---`, `Start time of the lowest price of the price history`);
+			await this.checkAndSetValue(
+				`${basePath}.minimum.startsAt`,
+				minEntry.startsAt ?? `---`,
+				`Start time of the lowest price of the price history`,
+				`date`,
+			);
 			await this.checkAndSetValueNumber(`${basePath}.maximum.total`, round(maxEntry.total ?? 0), `Highest total price of the price history`);
-			await this.checkAndSetValue(`${basePath}.maximum.startsAt`, maxEntry.startsAt ?? `---`, `Start time of the highest price of the price history`);
+			await this.checkAndSetValue(
+				`${basePath}.maximum.startsAt`,
+				maxEntry.startsAt ?? `---`,
+				`Start time of the highest price of the price history`,
+				`date`,
+			);
 			await this.checkAndSetValueNumber(`${basePath}.days`, days, `Number of days covered by the price history`);
 			await this.checkAndSetValue(`${basePath}.lastUpdate`, new Date().toISOString(), `last update of price history`, `date`);
 			return true;
@@ -888,7 +904,7 @@ export class TibberAPICaller extends ProjectUtils {
 		await this.checkAndSetValueNumber(`${basePath}.total`, price.total ?? 0, `Total price (energy + taxes)`);
 		void this.checkAndSetValueNumber(`${basePath}.energy`, price.energy ?? 0, `Spotmarket energy price`);
 		void this.checkAndSetValueNumber(`${basePath}.tax`, price.tax ?? 0, `Tax part of the price (energy, tax, VAT...)`);
-		void this.checkAndSetValue(`${basePath}.startsAt`, price.startsAt ?? `---`, `Start time of the price`);
+		void this.checkAndSetValue(`${basePath}.startsAt`, price.startsAt ?? `---`, `Start time of the price`, `date`);
 		//void this.checkAndSetValue(`${basePath}.currency`, price.currency, `The price currency`);
 		void this.checkAndSetValue(`${basePath}.level`, price.level ?? `---`, `Price level compared to recent price values`);
 	}
@@ -976,7 +992,7 @@ export class TibberAPICaller extends ProjectUtils {
 		);
 		void this.checkAndSetValueNumber(`${basePath}.tax`, Math.round(1000 * (maxEntry.tax ?? 0)) / 1000, `Todays tax price at total price maximum`);
 		void this.checkAndSetValue(`${basePath}.level`, maxEntry.level ?? `---`, `Price level compared to recent price values`);
-		void this.checkAndSetValue(`${basePath}.startsAt`, maxEntry.startsAt ?? `---`, `Start time of the price maximum`);
+		void this.checkAndSetValue(`${basePath}.startsAt`, maxEntry.startsAt ?? `---`, `Start time of the price maximum`, `date`);
 	}
 	/**
 	 * Finds the entry with the lowest total price in the given array and writes its values to adapter states.
@@ -1002,7 +1018,7 @@ export class TibberAPICaller extends ProjectUtils {
 		);
 		void this.checkAndSetValueNumber(`${basePath}.tax`, Math.round(1000 * (minEntry.tax ?? 0)) / 1000, `Todays tax price at total price minimum`);
 		void this.checkAndSetValue(`${basePath}.level`, minEntry.level ?? `---`, `Price level compared to recent price values`);
-		void this.checkAndSetValue(`${basePath}.startsAt`, minEntry.startsAt ?? `---`, `Start time of the price minimum`);
+		void this.checkAndSetValue(`${basePath}.startsAt`, minEntry.startsAt ?? `---`, `Start time of the price minimum`, `date`);
 	}
 
 	/**
@@ -1018,7 +1034,7 @@ export class TibberAPICaller extends ProjectUtils {
 		void this.checkAndSetValueNumber(`${basePath}.energy`, 0, "Spotmarket price");
 		void this.checkAndSetValueNumber(`${basePath}.tax`, 0, "Tax part of the price (energy tax, VAT, etc.)");
 		void this.checkAndSetValue(`${basePath}.level`, "Not known now", "Price level compared to recent price values");
-		void this.checkAndSetValue(`${basePath}.startsAt`, "Not known now", "Start time of the price");
+		void this.checkAndSetValue(`${basePath}.startsAt`, "Not known now", "Start time of the price", `date`);
 	}
 
 	/**
@@ -1096,7 +1112,7 @@ export class TibberAPICaller extends ProjectUtils {
 		void this.checkAndSetValueNumber(`${basePath}.energy`, 0, "Todays spotmarket price at total price maximum");
 		void this.checkAndSetValueNumber(`${basePath}.tax`, 0, "Todays tax price at total price maximum");
 		void this.checkAndSetValue(`${basePath}.level`, "Not known now", "Price level compared to recent price values");
-		void this.checkAndSetValue(`${basePath}.startsAt`, "Not known now", "Start time of the price maximum");
+		void this.checkAndSetValue(`${basePath}.startsAt`, "Not known now", "Start time of the price maximum", `date`);
 	}
 	/**
 	 * Resets minimum price sub-states (total, energy, tax, level, startsAt) to neutral/zero values.
@@ -1110,7 +1126,7 @@ export class TibberAPICaller extends ProjectUtils {
 		void this.checkAndSetValueNumber(`${basePath}.energy`, 0, "Todays spotmarket price at total price minimum");
 		void this.checkAndSetValueNumber(`${basePath}.tax`, 0, "Todays tax price at total price minimum");
 		void this.checkAndSetValue(`${basePath}.level`, "Not known now", "Price level compared to recent price values");
-		void this.checkAndSetValue(`${basePath}.startsAt`, "Not known now", "Start time of the price minimum");
+		void this.checkAndSetValue(`${basePath}.startsAt`, "Not known now", "Start time of the price minimum", `date`);
 	}
 
 	/**

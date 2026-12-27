@@ -131,7 +131,7 @@ export class TibberCalculator extends ProjectUtils {
 				`Homes.${homeId}.Calculations.${channel}.Active`,
 				channelConfig.chActive,
 				`Whether the calculation channel is active`,
-				`switch.enable`,
+				`indicator`,
 				true,
 				true, // set to false if adapter config from database should be used
 			);
@@ -473,7 +473,7 @@ export class TibberCalculator extends ProjectUtils {
 					`Homes.${homeId}.Calculations.${channel}.Output`,
 					false,
 					`standard output if no special one selected in config`,
-					`switch.enable`,
+					`indicator`,
 					false,
 					true,
 				);
@@ -500,7 +500,7 @@ export class TibberCalculator extends ProjectUtils {
 					`Homes.${homeId}.Calculations.${channel}.Output2`,
 					false,
 					`standard output2 if no special one selected in config`,
-					`switch.enable`,
+					`indicator`,
 					false,
 					true,
 				);
