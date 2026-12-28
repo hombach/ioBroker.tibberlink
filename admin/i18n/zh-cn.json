@@ -128,5 +128,7 @@
 	"TTIP_item_tibberBridgePassword": "硬件上提供的本地 Tibber Bridge 的密码。",
 	"TTIP_item_tibberBridgeRawDataInterval": "轮询 Bridge 获取脉冲数据的时间间隔（以毫秒为单位）。",
 	"TTIP_item_tibberBridgeUrl": "您的网桥名称或其 IP 地址（默认为“tibber-host”）。",
-	"TTIP_item_tibberPulseLocalNodeId": "您的 Pulse 在网桥上注册的节点 ID。"
+	"TTIP_item_tibberPulseLocalNodeId": "您的 Pulse 在网桥上注册的节点 ID。",
+	"LBL_StoreOwnerData": "存储账户所有者数据",
+	"HLP_StoreOwnerData": "关闭（默认）：Tibber 账户所有者的姓名、电子邮件、电话号码和地址不会存储为 Homes.<id>.Owner.* 状态。住宅地址 Homes.<id>.Address.* 始终会被存储。已有 Owner 状态的现有安装在启动时被一次性开启。"
 }

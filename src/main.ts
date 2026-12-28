@@ -26,6 +26,7 @@ import { TibberCharts } from "./lib/tibberCharts.js";
 import { TibberDataAPI } from "./lib/tibberDataAPI.js";
 import { migrateOfficialStateRoles, TibberLocal } from "./lib/tibberLocal.js";
 import { installParentObjectHooks, repairMissingParentObjects } from "./lib/parentObjects.js";
+import { migrateStoreOwnerDataOption } from "./lib/ownerData.js";
 import { TibberPulse } from "./lib/tibberPulse.js";
 
 class Tibberlink extends utils.Adapter {
@@ -87,6 +88,14 @@ class Tibberlink extends utils.Adapter {
 			await migrateOfficialStateRoles(this);
 		} catch (error: unknown) {
 			this.log.warn(`Error while updating official state roles: ${error as Error}`);
+		}
+
+		// One-time check: switch "Store account owner data" on for installations that already have Owner states (#1020).
+		// Must run before the homes are read from the API.
+		try {
+			await migrateStoreOwnerDataOption(this);
+		} catch (error: unknown) {
+			this.log.warn(`Error while checking the option "Store account owner data": ${error as Error}`);
 		}
 
 		// Reset the connection indicator during startup;

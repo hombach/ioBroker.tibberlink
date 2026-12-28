@@ -128,5 +128,7 @@
 	"TTIP_item_tibberBridgePassword": "Hasło do lokalnego mostu Tibber Bridge, podane na sprzęcie.",
 	"TTIP_item_tibberBridgeRawDataInterval": "Interwał w milisekundach odpytywania danych Bridge for Pulse.",
 	"TTIP_item_tibberBridgeUrl": "Nazwa Twojego mostu lub jego adres IP (domyślnie „tibber-host”).",
-	"TTIP_item_tibberPulseLocalNodeId": "Identyfikator węzła, w którym Twój Pulse jest zarejestrowany na moście."
+	"TTIP_item_tibberPulseLocalNodeId": "Identyfikator węzła, w którym Twój Pulse jest zarejestrowany na moście.",
+	"LBL_StoreOwnerData": "Zapisuj dane właściciela konta",
+	"HLP_StoreOwnerData": "Wyłączone (domyślnie): imię i nazwisko, e-mail, numer telefonu i adres właściciela konta Tibber nie są zapisywane jako stany Homes.<id>.Owner.*. Adres domu Homes.<id>.Address.* jest zapisywany zawsze. Istniejące instalacje, które miały już stany Owner, zostały jednorazowo włączone przy starcie."
 }

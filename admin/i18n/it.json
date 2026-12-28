@@ -128,5 +128,7 @@
 	"TTIP_item_tibberBridgePassword": "La password per il tuo Tibber Bridge locale, come fornita sull'hardware.",
 	"TTIP_item_tibberBridgeRawDataInterval": "L'intervallo, in millisecondi, per il polling dei dati Bridge for Pulse.",
 	"TTIP_item_tibberBridgeUrl": "Nome del tuo Bridge o relativo indirizzo IP (il valore predefinito è \"tibber-host\").",
-	"TTIP_item_tibberPulseLocalNodeId": "L'ID del nodo in cui è registrato il tuo Pulse sul Bridge."
+	"TTIP_item_tibberPulseLocalNodeId": "L'ID del nodo in cui è registrato il tuo Pulse sul Bridge.",
+	"LBL_StoreOwnerData": "Salva i dati del titolare dell'account",
+	"HLP_StoreOwnerData": "Disattivato (predefinito): nome, e-mail, numero di telefono e indirizzo del titolare dell'account Tibber non vengono salvati come stati Homes.<id>.Owner.*. L'indirizzo dell'abitazione Homes.<id>.Address.* viene sempre salvato. Le installazioni esistenti che avevano già stati Owner sono state attivate una sola volta all'avvio."
 }

@@ -4,6 +4,7 @@ exports.TibberAPICaller = void 0;
 exports.isStatsResolutionInScope = isStatsResolutionInScope;
 const dateUtils_js_1 = require("./dateUtils.js");
 const tibber_api_1 = require("tibber-api");
+const ownerData_js_1 = require("./ownerData.js");
 const projectUtils_js_1 = require("./projectUtils.js");
 const PRICE_SLOTS_REGULAR_DAY = 96;
 const PRICE_SLOTS_MAX = 100;
@@ -55,7 +56,7 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
                 if (currentHome.address) {
                     this.fetchAddress(currentHome.id, "Address", currentHome.address);
                 }
-                if (currentHome.owner) {
+                if (currentHome.owner && (0, ownerData_js_1.isStoreOwnerDataEnabled)(this.adapter.config)) {
                     this.fetchLegalEntity(currentHome.id, "Owner", currentHome.owner);
                 }
                 void this.checkAndSetValueBoolean(`${basePath}.Features.RealTimeConsumptionEnabled`, currentHome.features?.realTimeConsumptionEnabled ?? false, `Whether Tibber server will send consumption data by API`);

@@ -128,5 +128,7 @@
 	"TTIP_item_tibberBridgePassword": "Пароль для вашого локального Tibber Bridge, як зазначено на апаратному забезпеченні.",
 	"TTIP_item_tibberBridgeRawDataInterval": "Інтервал, у мілісекундах, для опитування вашого Bridge для даних Pulse.",
 	"TTIP_item_tibberBridgeUrl": "Ім'я вашого Bridge або його IP-адреса (за замовчуванням \"tibber-host\").",
-	"TTIP_item_tibberPulseLocalNodeId": "Ідентифікатор вузла, де ваш Pulse зареєстровано на Bridge."
+	"TTIP_item_tibberPulseLocalNodeId": "Ідентифікатор вузла, де ваш Pulse зареєстровано на Bridge.",
+	"LBL_StoreOwnerData": "Зберігати дані власника облікового запису",
+	"HLP_StoreOwnerData": "Вимк. (за замовчуванням): ім'я, ел. пошта, номер телефону та адреса власника облікового запису Tibber не зберігаються як стани Homes.<id>.Owner.*. Адреса будинку Homes.<id>.Address.* зберігається завжди. Наявні встановлення, у яких уже були стани Owner, було одноразово ввімкнено під час запуску."
 }
