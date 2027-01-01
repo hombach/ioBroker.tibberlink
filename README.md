@@ -75,10 +75,14 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
+
 ### **WORK IN PROGRESS**
 
 - (HombachC) create missing parent folders, devices and channels above the adapter states (ioBroker Admin health check "missingParents") and use official roles for calculator outputs, price JSON states, `startsAt`, `LastUpdated` and the live feed states
 - (HombachC) run adapter tests on Ubuntu and Windows only (removed macOS from the GitHub Actions test matrix)
+- (HombachC) updated dependencies
+- (HombachC) updated iobroker/adapter-core to 4.0.0
+- (HombachC) fixed copyright year
 
 ### 7.5.3 (2026-12-21)
 
@@ -127,7 +131,7 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 
 MIT License
 
-Copyright (c) 2023-2026 C.Hombach <tibberLink@homba.ch>
+Copyright (c) 2023-2027 C.Hombach <tibberLink@homba.ch>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
