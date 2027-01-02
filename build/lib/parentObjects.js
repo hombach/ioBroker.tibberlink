@@ -4,6 +4,7 @@ exports.parentObjectType = parentObjectType;
 exports.ensureParentsOf = ensureParentsOf;
 exports.installParentObjectHooks = installParentObjectHooks;
 exports.repairMissingParentObjects = repairMissingParentObjects;
+const ownerData_js_1 = require("./ownerData.js");
 const TOP_LEVEL_CHANNELS = new Set(["info"]);
 const TOP_LEVEL_DEVICES = new Set(["Vehicles", "Chargers"]);
 const PRICE_SUB_CHANNELS = new Set(["average", "averageRemaining", "maximum", "minimum"]);
@@ -69,6 +70,9 @@ function parentObjectType(relativeId) {
     }
 }
 async function ensureParent(adapter, relativeId) {
+    if (adapter.config?.StoreOwnerData === false && (0, ownerData_js_1.isOwnerObjectId)(adapter.namespace, relativeId)) {
+        return;
+    }
     const state = stateOf(adapter);
     if (state.ensured.has(relativeId)) {
         return;

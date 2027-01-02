@@ -128,5 +128,7 @@
 	"TTIP_item_tibberBridgePassword": "Het wachtwoord voor uw lokale Tibber Bridge, zoals aangegeven op de hardware.",
 	"TTIP_item_tibberBridgeRawDataInterval": "Het interval, in milliseconden, voor het opvragen van uw Bridge for Pulse-gegevens.",
 	"TTIP_item_tibberBridgeUrl": "Naam van uw Bridge of zijn IP-adres (standaard 'tibber-host').",
-	"TTIP_item_tibberPulseLocalNodeId": "Het knooppunt-ID waar uw Pulse op de Bridge is geregistreerd."
+	"TTIP_item_tibberPulseLocalNodeId": "Het knooppunt-ID waar uw Pulse op de Bridge is geregistreerd.",
+	"LBL_StoreOwnerData": "Gegevens van de accounteigenaar opslaan",
+	"HLP_StoreOwnerData": "Uit (standaard): naam, e-mailadres, telefoonnummer en adres van de Tibber-accounteigenaar worden niet opgeslagen als Homes.<id>.Owner.*-states. Wanneer deze optie wordt uitgeschakeld, worden bestaande states van de accounteigenaar bij de volgende start verwijderd. Het adres van het huis Homes.<id>.Address.* wordt altijd opgeslagen. Bestaande installaties die al Owner-states hadden, zijn bij het opstarten eenmalig ingeschakeld."
 }

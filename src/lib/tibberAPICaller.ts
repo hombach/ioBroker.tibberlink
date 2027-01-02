@@ -13,6 +13,7 @@ import {
 	PriceRangeResolution,
 	type PriceResolution,
 } from "tibber-api";
+import { isStoreOwnerDataEnabled } from "./ownerData.js";
 import { isDebugLogEnabled, ProjectUtils, type IHomeInfo, type StatsScope } from "./projectUtils.js";
 
 /** Number of quarter-hour price slots on a regular day. */
@@ -117,7 +118,8 @@ export class TibberAPICaller extends ProjectUtils {
 				if (currentHome.address) {
 					this.fetchAddress(currentHome.id, "Address", currentHome.address);
 				}
-				if (currentHome.owner) {
+				// Personal data of the account owner is only stored if the option "Store account owner data" is on (#1020).
+				if (currentHome.owner && isStoreOwnerDataEnabled(this.adapter.config)) {
 					this.fetchLegalEntity(currentHome.id, "Owner", currentHome.owner);
 				}
 
@@ -1138,6 +1140,9 @@ export class TibberAPICaller extends ProjectUtils {
 	 * @param legalEntity - The ILegalEntity object returned by the Tibber API.
 	 */
 	private fetchLegalEntity(homeId: string, objectDestination: string, legalEntity: ILegalEntity): void {
+		if (objectDestination === "Owner" && !isStoreOwnerDataEnabled(this.adapter.config)) {
+			return;
+		}
 		const basePath = `Homes.${homeId}.${objectDestination}`;
 		void this.checkAndSetValue(`${basePath}.Id`, legalEntity.id);
 		void this.checkAndSetValue(`${basePath}.FirstName`, legalEntity.firstName);

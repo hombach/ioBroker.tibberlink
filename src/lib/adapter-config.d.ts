@@ -20,6 +20,12 @@ declare global {
 				},
 			];
 			ProductionDataActive: boolean;
+			/**
+			 * Store the account owner's personal data (name, e-mail, phone, address) as Homes.<homeId>.Owner.* states (#1020).
+			 * Missing = off. Not listed in the io-package.json native defaults on purpose, so a missing key can be told
+			 * apart from an explicit false by the one-time startup check (see src/lib/ownerData.ts).
+			 */
+			StoreOwnerData?: boolean;
 			PriceHistoryActive: boolean;
 			PriceHistoryDays: number;
 			FeedConfigLastMeterConsumption: boolean;

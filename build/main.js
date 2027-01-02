@@ -46,6 +46,7 @@ const tibberCharts_js_1 = require("./lib/tibberCharts.js");
 const tibberDataAPI_js_1 = require("./lib/tibberDataAPI.js");
 const tibberLocal_js_1 = require("./lib/tibberLocal.js");
 const parentObjects_js_1 = require("./lib/parentObjects.js");
+const ownerData_js_1 = require("./lib/ownerData.js");
 const tibberPulse_js_1 = require("./lib/tibberPulse.js");
 class Tibberlink extends utils.Adapter {
     constructor(options = {}) {
@@ -88,6 +89,12 @@ class Tibberlink extends utils.Adapter {
         }
         catch (error) {
             this.log.warn(`Error while updating official state roles: ${error}`);
+        }
+        try {
+            await (0, ownerData_js_1.migrateStoreOwnerDataOption)(this);
+        }
+        catch (error) {
+            this.log.warn(`Error while checking the option "Store account owner data": ${error}`);
         }
         if (!this.config.TibberAPIToken && !this.config.UseLocalPulseData) {
             this.log.error(`Missing API Token - please check configuration`);
