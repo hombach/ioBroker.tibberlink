@@ -15,12 +15,16 @@
  * earlier adapter versions that may not be updated again soon.
  */
 
+import { isOwnerObjectId } from "./ownerData.js";
+
 /** Adapter members used to create missing parent objects. */
 export interface ParentObjectHost {
 	/** Adapter namespace, e.g. tibberlink.0. */
 	namespace?: string;
 	/** Adapter log. */
 	log: ioBroker.Logger;
+	/** Adapter configuration; Owner parents are not recreated when storing owner data is switched off. */
+	config?: Partial<ioBroker.AdapterConfig>;
 	/** Creates an object only if it does not exist yet. */
 	setObjectNotExistsAsync?: (id: string, obj: ioBroker.SettableObject) => Promise<unknown>;
 	/** Reads all objects of this adapter instance. */
@@ -143,6 +147,9 @@ export function parentObjectType(relativeId: string): "device" | "channel" | "fo
  * @param relativeId - Relative id of the parent object.
  */
 async function ensureParent(adapter: ParentObjectHost, relativeId: string): Promise<void> {
+	if (adapter.config?.StoreOwnerData === false && isOwnerObjectId(adapter.namespace, relativeId)) {
+		return;
+	}
 	const state = stateOf(adapter);
 	if (state.ensured.has(relativeId)) {
 		return;

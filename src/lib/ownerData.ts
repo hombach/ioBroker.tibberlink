@@ -18,6 +18,7 @@
  * The key is only written when the check finds existing `Owner.*` objects (sets `true`); otherwise it
  * stays missing, which means "off", and the (cheap) check simply runs again on the next start. Once the
  * user saves the settings in Admin, the checkbox value (`true` or `false`) is stored and respected.
+ * If the stored value is explicitly `false`, existing `Homes.<homeId>.Owner` subtrees are deleted on start.
  */
 
 /** Name of the configuration key (and of the Admin checkbox). */
@@ -35,6 +36,8 @@ export interface StoreOwnerDataHost {
 	getForeignObjectAsync: (id: string) => Promise<ioBroker.Object | null | undefined>;
 	/** Reads all objects of this adapter instance. */
 	getAdapterObjectsAsync: () => Promise<Record<string, ioBroker.AnyObject | undefined>>;
+	/** Deletes an object (and, with recursive, all objects and states below it). */
+	delObjectAsync: (id: string, options?: ioBroker.DelObjectOptions) => Promise<unknown>;
 	/** Saves a subset of the configuration; js-controller merges it and restarts the adapter. */
 	updateConfig?: (newConfig: Partial<ioBroker.AdapterConfig>) => Promise<unknown>;
 }
@@ -103,6 +106,9 @@ export async function migrateStoreOwnerDataOption(adapter: StoreOwnerDataHost): 
 	if (stored !== undefined) {
 		// Already decided by an earlier check or saved by the user: never override it.
 		adapter.config.StoreOwnerData = stored === true;
+		if (stored === false) {
+			await deleteOwnerData(adapter);
+		}
 		return "already-decided";
 	}
 
@@ -135,4 +141,46 @@ export async function migrateStoreOwnerDataOption(adapter: StoreOwnerDataHost): 
 		adapter.log.warn(`Could not save the option "Store account owner data": ${error instanceof Error ? error.message : String(error)}`);
 	}
 	return "enabled-for-existing-owner-states";
+}
+
+/**
+ * Delete every existing `Homes.<homeId>.Owner` subtree of this adapter instance, regardless of which homes
+ * are configured. Only called when the stored option is explicitly `false`.
+ *
+ * @param adapter - The adapter instance.
+ */
+async function deleteOwnerData(adapter: StoreOwnerDataHost): Promise<void> {
+	let objects: Record<string, ioBroker.AnyObject | undefined>;
+	try {
+		objects = (await adapter.getAdapterObjectsAsync()) ?? {};
+	} catch (error) {
+		adapter.log.warn(`Could not read adapter objects to delete existing Owner states: ${error instanceof Error ? error.message : String(error)}`);
+		return;
+	}
+	const roots = new Set<string>();
+	const prefix = `${adapter.namespace}.`;
+	for (const id of Object.keys(objects)) {
+		if (objects[id] && isOwnerObjectId(adapter.namespace, id)) {
+			const relativeId = id.startsWith(prefix) ? id.slice(prefix.length) : id;
+			// The recursive delete also removes children if the Owner channel itself is missing.
+			roots.add(relativeId.split(".").slice(0, 3).join("."));
+		}
+	}
+	if (roots.size === 0) {
+		return;
+	}
+	let deleted = 0;
+	for (const ownerRoot of roots) {
+		try {
+			await adapter.delObjectAsync(ownerRoot, { recursive: true });
+			deleted++;
+		} catch (error) {
+			adapter.log.warn(`Could not delete ${ownerRoot}: ${error instanceof Error ? error.message : String(error)}`);
+		}
+	}
+	if (deleted > 0) {
+		adapter.log.info(
+			`Option "Store account owner data" is off: deleted the account owner data of ${deleted} home(s) (Homes.<homeId>.Owner and all objects and states below it)`,
+		);
+	}
 }

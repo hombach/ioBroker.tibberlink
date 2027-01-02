@@ -130,5 +130,5 @@
 	"TTIP_item_tibberBridgeUrl": "Name Ihrer Bridge oder ihre IP-Adresse (standardmäßig „tibber-host“).",
 	"TTIP_item_tibberPulseLocalNodeId": "Die Knoten-ID, unter der Ihr Pulse auf der Bridge registriert ist.",
 	"LBL_StoreOwnerData": "Daten des Kontoinhabers speichern",
-	"HLP_StoreOwnerData": "Aus (Standard): Name, E-Mail, Telefonnummer und Adresse des Tibber-Kontoinhabers werden nicht als Homes.<id>.Owner.*-States gespeichert. Die Adresse des Homes Homes.<id>.Address.* wird immer gespeichert. Bestehende Installationen, die bereits Owner-States hatten, wurden beim Start einmalig eingeschaltet."
+	"HLP_StoreOwnerData": "Aus (Standard): Name, E-Mail, Telefonnummer und Adresse des Tibber-Kontoinhabers werden nicht als Homes.<id>.Owner.*-States gespeichert. Wenn diese Option ausgeschaltet wird, werden vorhandene States des Kontoinhabers beim nächsten Start gelöscht. Die Adresse des Homes Homes.<id>.Address.* wird immer gespeichert. Bestehende Installationen, die bereits Owner-States hatten, wurden beim Start einmalig eingeschaltet."
 }

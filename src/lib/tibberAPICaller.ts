@@ -1140,6 +1140,9 @@ export class TibberAPICaller extends ProjectUtils {
 	 * @param legalEntity - The ILegalEntity object returned by the Tibber API.
 	 */
 	private fetchLegalEntity(homeId: string, objectDestination: string, legalEntity: ILegalEntity): void {
+		if (objectDestination === "Owner" && !isStoreOwnerDataEnabled(this.adapter.config)) {
+			return;
+		}
 		const basePath = `Homes.${homeId}.${objectDestination}`;
 		void this.checkAndSetValue(`${basePath}.Id`, legalEntity.id);
 		void this.checkAndSetValue(`${basePath}.FirstName`, legalEntity.firstName);

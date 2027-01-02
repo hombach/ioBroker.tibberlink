@@ -130,5 +130,5 @@
 	"LBL_TibberDataApiInterval": "Poll interval (minutes)",
 	"TTIP_TibberDataApiInterval": "How often vehicle and charger data is fetched from the Tibber Data API (1-60 minutes)",
 	"LBL_StoreOwnerData": "Store account owner data",
-	"HLP_StoreOwnerData": "Off (default): name, e-mail, phone number and address of the Tibber account owner are not stored as Homes.<id>.Owner.* states. The home address Homes.<id>.Address.* is always stored. Existing installations that already had Owner states were switched on once at startup."
+	"HLP_StoreOwnerData": "Off (default): name, e-mail, phone number and address of the Tibber account owner are not stored as Homes.<id>.Owner.* states. When this option is switched off, existing account owner states are deleted on the next start. The home address Homes.<id>.Address.* is always stored. Existing installations that already had Owner states were switched on once at startup."
 }

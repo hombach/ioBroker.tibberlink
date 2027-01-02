@@ -91,6 +91,7 @@ class Tibberlink extends utils.Adapter {
 		}
 
 		// One-time check: switch "Store account owner data" on for installations that already have Owner states (#1020).
+		// If the stored option is explicitly false, delete existing Owner subtrees.
 		// Must run before the homes are read from the API.
 		try {
 			await migrateStoreOwnerDataOption(this);

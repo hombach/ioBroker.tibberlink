@@ -705,6 +705,9 @@ class TibberAPICaller extends projectUtils_js_1.ProjectUtils {
         void this.checkAndSetValue(`${basePath}.startsAt`, "Not known now", "Start time of the price minimum", `date`);
     }
     fetchLegalEntity(homeId, objectDestination, legalEntity) {
+        if (objectDestination === "Owner" && !(0, ownerData_js_1.isStoreOwnerDataEnabled)(this.adapter.config)) {
+            return;
+        }
         const basePath = `Homes.${homeId}.${objectDestination}`;
         void this.checkAndSetValue(`${basePath}.Id`, legalEntity.id);
         void this.checkAndSetValue(`${basePath}.FirstName`, legalEntity.firstName);
