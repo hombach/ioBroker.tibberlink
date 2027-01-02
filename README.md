@@ -78,6 +78,7 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 ### **WORK IN PROGRESS**
 
 - (HombachC) new option "Store account owner data" (off by default): the personal data of the Tibber account owner is only stored as `Homes.<homeId>.Owner.*` states when enabled; a one-time check on start switches it on for existing installations that already have these states; when the option is switched off, existing Owner states are deleted on the next start (#1020)
+- (HombachC) raised minimum Node.js version to 22.22.2 (required by js-controller 8)
 
 ### 7.5.4 (2027-01-01)
 

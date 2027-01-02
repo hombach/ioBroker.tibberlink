@@ -22,7 +22,7 @@
     "url": "git+https://github.com/hombach/ioBroker.tibberlink.git"
   },
   "engines": {
-    "node": ">= 22.18.0"
+    "node": ">=22.22.2"
   },
   "dependencies": {
     "@iobroker/adapter-core": "^4.0.0",
