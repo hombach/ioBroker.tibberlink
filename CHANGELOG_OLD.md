@@ -17,6 +17,14 @@ This adapter facilitates the connection of data from your Tibber account's API t
 If you're not currently a Tibber user, I would greatly appreciate it if you could use my referral link: [Tibber Referral Link](https://invite.tibber.com/mu8c82n5).
 
 ## Changelog - OLD CHANGES
+## 7.4.5 (2026-12-04)
+
+- (HombachC) tomorrow's prices are now first requested at a random time between 13:01 and 13:04 (was 13:00-13:02), as asked by the Tibber API guide; the afternoon retry no longer runs in parallel to it
+- (Schimi1983) local Pulse: new states under BridgeInfo (Bridge firmware, Wi-Fi signal, Tibber cloud connection, Pulse reachable) and a clear warning if the configured node ID is not paired with the Bridge
+- (Schimi1983) local Pulse: Bridge metrics (PulseInfo) are read every 5 minutes instead of every minute - the Pulse only sends new metrics every 5 minutes
+- (Schimi1983) fewer Tibber requests on adapter start: prices are fetched once instead of again 4-6 minutes later, and tomorrow's prices are not retried before 13:00 (they are not published yet)
+- (HombachC) updated dependencies
+
 ## 7.4.4 (2026-12-02)
 
 - (Schimi1983) live feed: connections are now closed when the adapter stops, reconnects are handled by tibber-api with backoff, and info.connection is only true when all live feeds are connected

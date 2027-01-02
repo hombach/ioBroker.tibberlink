@@ -1,6 +1,6 @@
 {
   "name": "iobroker.tibberlink",
-  "version": "7.5.3",
+  "version": "7.5.4",
   "description": "links tibber API data to be used in ioBroker",
   "author": {
     "name": "Hombach",
@@ -25,9 +25,9 @@
     "node": ">= 22.18.0"
   },
   "dependencies": {
-    "@iobroker/adapter-core": "^3.5.0",
-    "axios": "^1.22.0",
-    "cron": "^5.0.0",
+    "@iobroker/adapter-core": "^4.0.0",
+    "axios": "^1.23.0",
+    "cron": "^5.0.1",
     "tibber-api": "^6.0.0"
   },
   "devDependencies": {
@@ -38,7 +38,7 @@
     "@iobroker/adapter-dev": "^2.0.0",
     "@iobroker/eslint-config": "^2.3.4",
     "@iobroker/testing": "^6.3.6",
-    "@iobroker/types": "^8.0.2",
+    "@iobroker/types": "^8.0.5",
     "@tsconfig/node22": "^22.0.8",
     "@types/node": "^22.20.8",
     "source-map-support": "^0.5.21",

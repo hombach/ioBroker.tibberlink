@@ -75,11 +75,14 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 7.5.4 (2027-01-01)
 
 - (HombachC) new option "Store account owner data" (off by default): the personal data of the Tibber account owner is only stored as `Homes.<homeId>.Owner.*` states when enabled; a one-time check on start switches it on for existing installations that already have these states; when the option is switched off, existing Owner states are deleted on the next start (#1020)
 - (HombachC) create missing parent folders, devices and channels above the adapter states (ioBroker Admin health check "missingParents") and use official roles for calculator outputs, price JSON states, `startsAt`, `LastUpdated` and the live feed states
 - (HombachC) run adapter tests on Ubuntu and Windows only (removed macOS from the GitHub Actions test matrix)
+- (HombachC) updated dependencies
+- (HombachC) updated iobroker/adapter-core to 4.0.0
+- (HombachC) fixed copyright year
 
 ### 7.5.3 (2026-12-21)
 
@@ -114,21 +117,13 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
 - (Schimi1983) fixed FlexCharts error "Cannot read properties of null (reading 'filter')" on adapter start with active calculator channels
 - (HombachC) FlexCharts: skip generation without an error log when price data is not available yet
 
-### 7.4.5 (2026-12-04)
-
-- (HombachC) tomorrow's prices are now first requested at a random time between 13:01 and 13:04 (was 13:00-13:02), as asked by the Tibber API guide; the afternoon retry no longer runs in parallel to it
-- (Schimi1983) local Pulse: new states under BridgeInfo (Bridge firmware, Wi-Fi signal, Tibber cloud connection, Pulse reachable) and a clear warning if the configured node ID is not paired with the Bridge
-- (Schimi1983) local Pulse: Bridge metrics (PulseInfo) are read every 5 minutes instead of every minute - the Pulse only sends new metrics every 5 minutes
-- (Schimi1983) fewer Tibber requests on adapter start: prices are fetched once instead of again 4-6 minutes later, and tomorrow's prices are not retried before 13:00 (they are not published yet)
-- (HombachC) updated dependencies
-
 ### Old Changes see [CHANGELOG OLD](CHANGELOG_OLD.md)
 
 ## License
 
 MIT License
 
-Copyright (c) 2023-2026 C.Hombach <tibberLink@homba.ch>
+Copyright (c) 2023-2027 C.Hombach <tibberLink@homba.ch>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
