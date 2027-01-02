@@ -75,9 +75,12 @@ If you enjoyed this project — or just feeling generous, consider buying me a b
   Placeholder for the next version (at the beginning of the line):
   ### **WORK IN PROGRESS**
 -->
-### 7.5.4 (2027-01-01)
+### **WORK IN PROGRESS**
 
 - (HombachC) new option "Store account owner data" (off by default): the personal data of the Tibber account owner is only stored as `Homes.<homeId>.Owner.*` states when enabled; a one-time check on start switches it on for existing installations that already have these states; when the option is switched off, existing Owner states are deleted on the next start (#1020)
+
+### 7.5.4 (2027-01-01)
+
 - (HombachC) create missing parent folders, devices and channels above the adapter states (ioBroker Admin health check "missingParents") and use official roles for calculator outputs, price JSON states, `startsAt`, `LastUpdated` and the live feed states
 - (HombachC) run adapter tests on Ubuntu and Windows only (removed macOS from the GitHub Actions test matrix)
 - (HombachC) updated dependencies
